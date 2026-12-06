@@ -120,6 +120,7 @@ export default function StatsView({ status, settings, servers, samples, now, onS
 
   const healthy = servers.filter((s) => s.ping >= 0)
   const avgPing = healthy.length ? Math.round(healthy.reduce((a, s) => a + s.ping, 0) / healthy.length) : -1
+  const hasGraphData = status.connected || samples.some((s) => (s.up || 0) > 0 || (s.down || 0) > 0)
 
   return (
     <div className="flex flex-col gap-4 h-full overflow-y-auto pr-1 pb-2">
@@ -212,6 +213,13 @@ export default function StatsView({ status, settings, servers, samples, now, onS
         </div>
         <div className="flex-1 min-h-0 relative">
           <SpeedGraph samples={samples} />
+          {!hasGraphData && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="text-[11.5px] text-mist-500 bg-black/35 border border-white/[0.07] rounded-lg px-2.5 py-1.5">
+                Нет данных — подключитесь, чтобы увидеть график
+              </div>
+            </div>
+          )}
         </div>
       </Card>
 
@@ -253,6 +261,9 @@ export default function StatsView({ status, settings, servers, samples, now, onS
                   className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.05] transition-colors cursor-pointer text-left min-w-0"
                 >
                   <span className="text-[10px] mono text-mist-700 w-3 shrink-0">{i + 1}</span>
+                  {s.id === settings.selectedServer && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-neon-lime shrink-0" title="Выбран" />
+                  )}
                   <span className="text-[12px] text-mist-200 truncate flex-1">{s.name}</span>
                   <span className={`text-[11px] mono shrink-0 ${pingColor(s.ping)}`}>{s.ping} мс</span>
                 </button>
