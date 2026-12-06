@@ -38,10 +38,10 @@ function Metric({ icon: Icon, label, value, sub, accent = 'lime', delay = 0 }) {
   }
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, type: 'spring', stiffness: 380, damping: 30 }}
-      className="glass glass-hover rounded-2xl px-3.5 py-3 flex items-start gap-3 min-w-0 relative overflow-hidden"
+      className="glass glass-hover rounded-2xl px-3.5 py-3 flex items-start gap-3 min-w-0 overflow-hidden"
     >
       <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${accents[accent]}`}>
         <Icon size={16} />
@@ -88,19 +88,22 @@ function ProtoBar({ proto, count, total, index }) {
 
 export default function StatsView({ status, settings, servers, samples, now, onSelect, onToggleConnect }) {
   const sessionMs = status.connected && status.startedAt ? now - status.startedAt : 0
+  const total = (status.downloadTot || 0) + (status.uploadTot || 0)
 
   const agg = useMemo(() => {
     const n = samples.length || 0
-    const sum = samples.reduce((acc, s) => ({ up: acc.up + (s.up || 0), down: acc.down + (s.down || 0) }), { up: 0, down: 0 })
-    const peak = samples.reduce((acc, s) => ({
-      up: Math.max(acc.up, s.up || 0),
-      down: Math.max(acc.down, s.down || 0),
-    }), { up: 0, down: 0 })
+    let upSum = 0, downSum = 0, upPeak = 0, downPeak = 0
+    for (const s of samples) {
+      const u = s.up || 0, d = s.down || 0
+      upSum += u; downSum += d
+      if (u > upPeak) upPeak = u
+      if (d > downPeak) downPeak = d
+    }
     return {
-      avgUp: n ? sum.up / n : 0,
-      avgDown: n ? sum.down / n : 0,
-      peakUp: peak.up,
-      peakDown: peak.down,
+      avgUp: n ? upSum / n : 0,
+      avgDown: n ? downSum / n : 0,
+      peakUp: upPeak,
+      peakDown: downPeak,
     }
   }, [samples])
 
@@ -111,11 +114,10 @@ export default function StatsView({ status, settings, servers, samples, now, onS
   }, [servers])
 
   const fastest = useMemo(
-    () => servers.filter((s) => s.ping >= 0).sort((a, b) => a.ping - b.ping).slice(0, 5),
+    () => servers.filter((s) => s.ping >= 0).sort((a, b) => a.ping - b.ping).slice(0, 6),
     [servers]
   )
 
-  const total = (status.downloadTot || 0) + (status.uploadTot || 0)
   const healthy = servers.filter((s) => s.ping >= 0)
   const avgPing = healthy.length ? Math.round(healthy.reduce((a, s) => a + s.ping, 0) / healthy.length) : -1
 
@@ -133,8 +135,8 @@ export default function StatsView({ status, settings, servers, samples, now, onS
       />
 
       {/* текущая сессия */}
-      <Card className="p-4 hud scanline relative overflow-hidden">
-        <div className="flex items-center gap-3 flex-wrap relative z-10">
+      <Card className="p-4">
+        <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className={`relative w-2.5 h-2.5 rounded-full shrink-0 ${status.connected ? 'bg-neon-emerald status-dot' : 'bg-mist-700'}`} />
             <div className="min-w-0">
@@ -142,7 +144,9 @@ export default function StatsView({ status, settings, servers, samples, now, onS
                 {status.connected ? status.serverName : 'Соединение не активно'}
               </div>
               <div className="text-[10.5px] text-mist-500 truncate">
-                {status.connected ? `${status.protocol?.toUpperCase() || 'VPN'} · ${status.mode === 'tun' ? 'TUN' : 'прокси'}` : 'подключитесь, чтобы собирать статистику'}
+                {status.connected
+                  ? `${(status.protocol || 'VPN').toUpperCase()} · ${status.mode === 'tun' ? 'TUN' : 'прокси'}`
+                  : 'подключитесь, чтобы собирать статистику'}
               </div>
             </div>
           </div>
@@ -163,29 +167,32 @@ export default function StatsView({ status, settings, servers, samples, now, onS
         </div>
       </Card>
 
-      {/* метрики */}
-      <div className="grid grid-cols-3 gap-3">
+      {/* метрики: 2 колонки */}
+      <div className="grid grid-cols-2 gap-3">
         <Metric delay={0.02} icon={ArrowDown} accent="lime" label="Сейчас ↓"
           value={<AnimatedNumber value={status.download || 0} format={fmtSpeed} />} sub="скачивание" />
         <Metric delay={0.05} icon={ArrowUp} accent="violet" label="Сейчас ↑"
           value={<AnimatedNumber value={status.upload || 0} format={fmtSpeed} />} sub="отдача" />
-        <Metric delay={0.08} icon={Clock} accent="amber" label="Сессия"
-          value={status.connected ? fmtDuration(sessionMs) : '—'} sub="время" />
 
-        <Metric delay={0.11} icon={TrendingUp} accent="mint" label="Средняя ↓"
-          value={fmtSpeed(agg.avgDown)} sub="за 60 с" />
-        <Metric delay={0.14} icon={TrendingUp} accent="violet" label="Средняя ↑"
-          value={fmtSpeed(agg.avgUp)} sub="за 60 с" />
-        <Metric delay={0.17} icon={Gauge} accent="sky" label="Пинг (сред.)"
-          value={avgPing < 0 ? '—' : `${avgPing} мс`} sub={`${healthy.length}/${servers.length} серверов`} />
+        <Metric delay={0.08} icon={TrendingUp} accent="mint" label="Средняя ↓"
+          value={fmtSpeed(agg.avgDown)} sub="за последние 60 с" />
+        <Metric delay={0.11} icon={TrendingUp} accent="violet" label="Средняя ↑"
+          value={fmtSpeed(agg.avgUp)} sub="за последние 60 с" />
 
-        <Metric delay={0.2} icon={Activity} accent="rose" label="Пик ↓"
-          value={fmtSpeed(agg.peakDown)} sub="за 60 с" />
-        <Metric delay={0.23} icon={Activity} accent="violet" label="Пик ↑"
-          value={fmtSpeed(agg.peakUp)} sub="за 60 с" />
-        <Metric delay={0.26} icon={Globe} accent="mint" label="Трафик"
-          value={<AnimatedNumber value={total} format={fmtBytes} />}
-          sub={`↓ ${fmtBytes(status.downloadTot)}`} />
+        <Metric delay={0.14} icon={Activity} accent="rose" label="Пик ↓"
+          value={fmtSpeed(agg.peakDown)} sub="максимум за 60 с" />
+        <Metric delay={0.17} icon={Activity} accent="violet" label="Пик ↑"
+          value={fmtSpeed(agg.peakUp)} sub="максимум за 60 с" />
+
+        <Metric delay={0.2} icon={Clock} accent="amber" label="Сессия"
+          value={status.connected ? fmtDuration(sessionMs) : '—'} sub="время подключения" />
+        <Metric delay={0.23} icon={Gauge} accent="sky" label="Пинг (сред.)"
+          value={avgPing < 0 ? '—' : `${avgPing} мс`} sub={`${healthy.length} из ${servers.length} серверов`} />
+
+        <Metric delay={0.26} icon={Globe} accent="mint" label="Трафик ↓"
+          value={<AnimatedNumber value={status.downloadTot || 0} format={fmtBytes} />} sub="скачано за сессию" />
+        <Metric delay={0.29} icon={Globe} accent="violet" label="Трафик ↑"
+          value={<AnimatedNumber value={status.uploadTot || 0} format={fmtBytes} />} sub="отправлено за сессию" />
       </div>
 
       {/* график */}
@@ -208,16 +215,16 @@ export default function StatsView({ status, settings, servers, samples, now, onS
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 min-h-0">
+      <div className="grid grid-cols-2 gap-3">
         {/* протоколы */}
         <Card className="p-4 flex flex-col min-h-[180px]">
           <div className="flex items-center gap-2 mb-3">
             <Layers size={14} className="text-neon-lime" />
-            <span className="text-[13px] font-semibold">Протоколы серверов</span>
+            <span className="text-[13px] font-semibold">Протоколы</span>
             <Badge className="ml-auto bg-white/[0.06] text-mist-400 border-white/10">{servers.length}</Badge>
           </div>
           {proto.length === 0 ? (
-            <Empty icon={Server} title="Нет серверов" sub="Импортируйте ключи — здесь появится разбивка по протоколам." />
+            <Empty icon={Server} title="Нет серверов" sub="Импортируйте ключи — появится разбивка." />
           ) : (
             <div className="flex flex-col gap-2.5">
               {proto.slice(0, 6).map(([p, c], i) => (
@@ -227,15 +234,15 @@ export default function StatsView({ status, settings, servers, samples, now, onS
           )}
         </Card>
 
-        {/* пинг-лидерборд */}
+        {/* быстрейшие */}
         <Card className="p-4 flex flex-col min-h-[180px]">
           <div className="flex items-center gap-2 mb-3">
             <Signal size={14} className="text-teal-300" />
-            <span className="text-[13px] font-semibold">Быстрейшие серверы</span>
+            <span className="text-[13px] font-semibold">Быстрейшие</span>
             <Radio size={12} className="ml-auto text-mist-700 animate-blink" />
           </div>
           {fastest.length === 0 ? (
-            <Empty icon={Signal} title="Нет пинга" sub="Запустите ping на вкладке «Подключение» — сюда попадут лучшие серверы." />
+            <Empty icon={Signal} title="Нет пинга" sub="Запустите ping на вкладке «Подключение»." />
           ) : (
             <div className="flex flex-col gap-1">
               {fastest.map((s, i) => (

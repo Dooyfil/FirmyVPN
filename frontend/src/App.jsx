@@ -167,6 +167,24 @@ export default function App() {
     toast('Подписка удалена', 'success')
   }, [])
 
+  // Обновить все подписки прямо с главной
+  const doRefreshAllSubs = useCallback(async () => {
+    if (!subs.length) { toast('Нет подписок для обновления', 'warn'); return }
+    let added = 0
+    let failed = 0
+    for (const s of subs) {
+      try {
+        const r = await RefreshSubscription(s.url)
+        added += r?.added || 0
+      } catch { failed++ }
+    }
+    setServers(await GetServers())
+    setSubs(await GetSubscriptions())
+    if (failed && !added) toast('Не удалось обновить подписки: проверьте интернет', 'error')
+    else if (added > 0) toast(`Подписки обновлены: +${added} серверов`, 'success')
+    else toast('Подписки обновлены: новых серверов нет', 'info')
+  }, [subs])
+
   // выбор сервера: если подключены — бесшовная смена (бэкенд сам перезапустит
   // ядро, статус «подключено» не сбрасывается), иначе просто запоминаем выбор
   const selectServer = useCallback(async (id) => {
@@ -224,11 +242,13 @@ export default function App() {
   const viewProps = {
     connect: {
       status, settings, servers, selected, now, samples, pinging, killActive,
+      subs,
       onToggle: toggleConnect,
       onNeedImport: () => setView('import'),
       onPatchSettings: patchSettings,
       onSelect: selectServer,
       onPingAll: doPingAll,
+      onRefreshSubs: doRefreshAllSubs,
     },
     import: {
       subs,

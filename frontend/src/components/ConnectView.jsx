@@ -8,6 +8,7 @@ import {
   Globe,
   Import as ImportIcon,
   Power,
+  RefreshCw,
   Rocket,
   Search,
   Server,
@@ -117,8 +118,15 @@ function ServerRow({ s, active, connected, switching, onSelect, index }) {
 export default function ConnectView({
   status, settings, servers, selected, now, samples, pinging,
   onToggle, onNeedImport, onPatchSettings, killActive, onSelect, onPingAll,
+  subs = [], onRefreshSubs,
 }) {
   const [q, setQ] = useState('')
+  const [refreshingSubs, setRefreshingSubs] = useState(false)
+  const refreshSubs = async () => {
+    if (!onRefreshSubs || refreshingSubs) return
+    setRefreshingSubs(true)
+    try { await onRefreshSubs() } finally { setRefreshingSubs(false) }
+  }
   const state = status.connected ? 'on' : (status.connecting || status.switching) ? 'busy' : 'off'
 
   const ringBg = useMemo(() => {
@@ -389,6 +397,14 @@ export default function ConnectView({
               </div>
               <IconBtn title="Пинг всех" onClick={onPingAll} disabled={!servers.length}>
                 <Wifi size={14} className={pinging ? 'animate-ping text-neon-lime' : ''} />
+              </IconBtn>
+              <IconBtn
+                title={subs.length ? `Обновить подписки (${subs.length})` : 'Нет подписок'}
+                onClick={refreshSubs}
+                disabled={!subs.length || refreshingSubs}
+                active={refreshingSubs}
+              >
+                <RefreshCw size={14} className={refreshingSubs ? 'animate-spin' : ''} />
               </IconBtn>
               <IconBtn title={fastest ? `Самый быстрый: ${fastest.name} (${fastest.ping} мс)` : 'Подключиться к самому быстрому'} onClick={connectFastest} disabled={!servers.length}>
                 <Rocket size={14} className="text-neon-lime" />
