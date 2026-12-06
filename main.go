@@ -19,7 +19,7 @@ var assets embed.FS
 var appIcon []byte
 
 // Version — версия приложения (для UI и установщика).
-const Version = "1.0.0"
+const Version = "1.1.0"
 
 func main() {
 	// Режим watchdog: наблюдатель за родительским процессом (kill switch).

@@ -52,12 +52,12 @@ export const PROTO_LABEL = {
 }
 
 export const PROTO_COLOR = {
-  vless: 'from-cyan-400/25 to-blue-500/25 text-cyan-300 border-cyan-400/30',
+  vless: 'from-lime-400/25 to-blue-500/25 text-lime-300 border-lime-400/30',
   vmess: 'from-violet-400/25 to-fuchsia-500/25 text-violet-300 border-violet-400/30',
   trojan: 'from-rose-400/25 to-orange-500/25 text-rose-300 border-rose-400/30',
   shadowsocks: 'from-emerald-400/25 to-teal-500/25 text-emerald-300 border-emerald-400/30',
   hysteria2: 'from-amber-400/25 to-yellow-500/25 text-amber-300 border-amber-400/30',
   tuic: 'from-blue-400/25 to-indigo-500/25 text-blue-300 border-blue-400/30',
   anytls: 'from-fuchsia-400/25 to-pink-500/25 text-fuchsia-300 border-fuchsia-400/30',
-  wireguard: 'from-sky-400/25 to-cyan-500/25 text-sky-300 border-sky-400/30',
+  wireguard: 'from-sky-400/25 to-lime-500/25 text-sky-300 border-sky-400/30',
 }

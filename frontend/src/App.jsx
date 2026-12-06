@@ -7,6 +7,7 @@ import ImportView from './components/ImportView'
 import SpeedTestView from './components/SpeedTestView'
 import LogsView from './components/LogsView'
 import SettingsView from './components/SettingsView'
+import StatsView from './components/StatsView'
 import { ToastHost } from './components/ui'
 import { EventsOn } from '../wailsjs/runtime/runtime'
 import { toast } from './lib/toast'
@@ -45,6 +46,7 @@ const VIEWS = {
   connect: ConnectView,
   import: ImportView,
   speed: SpeedTestView,
+  stats: StatsView,
   logs: LogsView,
   settings: SettingsView,
 }
@@ -240,6 +242,11 @@ export default function App() {
       connected: status.connected,
       onNeedConnect: () => setView('connect'),
     },
+    stats: {
+      status, settings, servers, samples, now,
+      onSelect: selectServer,
+      onToggleConnect: toggleConnect,
+    },
     logs: {
       logs,
       onClear: async () => {
@@ -260,19 +267,23 @@ export default function App() {
       <div className="aurora" aria-hidden>
         <span
           className="aurora-blob animate-float"
-          style={{ width: 520, height: 520, left: -120, top: -160, background: 'radial-gradient(circle, rgba(34,211,238,0.34), transparent 68%)' }}
+          style={{ width: 540, height: 540, left: -130, top: -170, background: 'radial-gradient(circle, rgba(163,230,53,0.3), transparent 68%)' }}
         />
         <span
           className="aurora-blob animate-float-slow"
-          style={{ width: 620, height: 620, right: -180, top: -120, background: 'radial-gradient(circle, rgba(139,92,246,0.32), transparent 68%)' }}
+          style={{ width: 640, height: 640, right: -190, top: -130, background: 'radial-gradient(circle, rgba(45,212,191,0.26), transparent 68%)' }}
         />
         <span
           className="aurora-blob animate-float"
-          style={{ width: 560, height: 560, left: '30%', bottom: -260, background: 'radial-gradient(circle, rgba(232,121,249,0.22), transparent 68%)' }}
+          style={{ width: 580, height: 580, left: '28%', bottom: -270, background: 'radial-gradient(circle, rgba(139,92,246,0.2), transparent 68%)' }}
         />
         <span
           className="aurora-blob animate-float-slow"
-          style={{ width: 480, height: 480, right: 60, bottom: -200, background: 'radial-gradient(circle, rgba(52,211,153,0.16), transparent 70%)' }}
+          style={{ width: 500, height: 500, right: 40, bottom: -220, background: 'radial-gradient(circle, rgba(56,189,248,0.18), transparent 70%)' }}
+        />
+        <span
+          className="aurora-blob animate-float"
+          style={{ width: 380, height: 380, left: '45%', top: '20%', background: 'radial-gradient(circle, rgba(232,121,249,0.12), transparent 70%)' }}
         />
         {/* сетка-текстура */}
         <span
@@ -311,7 +322,7 @@ export default function App() {
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ repeat: Infinity, duration: 1.1, ease: 'linear' }}
-                    className="w-9 h-9 rounded-full border-2 border-cyan-400/25 border-t-cyan-400"
+                    className="w-9 h-9 rounded-full border-2 border-lime-400/25 border-t-lime-400"
                   />
                 </div>
               )}

@@ -25,11 +25,16 @@ wails build -skipbindings -tags "with_gvisor,with_quic,with_dhcp,with_wireguard,
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\FirmyVPN.iss
 ```
 
-Возможности: импорт всех форматов ключей из Telegram-ботов (vless, vmess,
-trojan, ss, hysteria2, tuic, anytls, подписки в текте/base64, sing-box JSON,
+Возможности (v1.1): импорт всех форматов ключей из Telegram-ботов (vless, vmess,
+trojan, ss, hysteria2, tuic, anytls, подписки в тексте/base64, sing-box JSON,
 Clash YAML), TUN и режим прокси, kill switch, выбор DNS, правила маршрутизации,
 пинг, график скорости, статистика сессии, тест скорости, журнал, трей,
 автозапуск, горячая клавиша Ctrl+Alt+V.
+
+Новое в 1.1: обновлённый дизайн (лайм-аврора), сгруппированное сворачиваемое
+меню, раздел «Статистика» (средние и пиковые скорости, разбивка серверов по
+протоколам, лидерборд по пингу, параметры соединения), кнопка «подклю��иться к
+самому быстрому серверу».
 
 ## iOS
 

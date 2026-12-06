@@ -34,7 +34,7 @@ const PHASE_LABEL = {
 function Ring({ pct, phase, live, unit }) {
   const R = 96
   const C = 2 * Math.PI * R
-  const color = phase === 'up' ? '#a78bfa' : phase === 'down' ? '#22d3ee' : phase === 'done' ? '#34d399' : '#fbbf24'
+  const color = phase === 'up' ? '#a78bfa' : phase === 'down' ? '#a3e635' : phase === 'done' ? '#34d399' : '#fbbf24'
   return (
     <div className="relative w-[224px] h-[224px]">
       <svg width="224" height="224" className="-rotate-90">
@@ -98,7 +98,7 @@ function ResultBar({ label, value, max, unit, color, delay, icon: Icon }) {
             animate={{ width: `${pct}%` }}
             transition={{ delay, duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
             className="h-full rounded-full"
-            style={{ background: 'linear-gradient(90deg,#22d3ee,#818cf8,#e879f9)', boxShadow: '0 0 14px rgba(34,211,238,.7)' }}
+            style={{ background: 'linear-gradient(90deg,#a3e635,#818cf8,#e879f9)', boxShadow: '0 0 14px rgba(163,230,53,.7)' }}
           />
         </div>
       </div>
@@ -244,7 +244,7 @@ export default function SpeedTestView({ connected, onNeedConnect }) {
             >
               <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0
                 ${st === 'done' ? 'bg-emerald-500/15 border-emerald-400/35 text-neon-emerald' :
-                  st === 'active' ? 'bg-cyan-500/15 border-cyan-400/40 text-neon-cyan' :
+                  st === 'active' ? 'bg-lime-500/15 border-lime-400/40 text-neon-lime' :
                   'bg-white/[0.05] border-white/10 text-mist-500'}`}>
                 {st === 'done' ? <CheckCircle2 size={16} /> :
                   st === 'active' ? <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}><Loader2 size={16} /></motion.span> :
@@ -265,7 +265,7 @@ export default function SpeedTestView({ connected, onNeedConnect }) {
 
       {/* главный блок */}
       <Card className="p-6 flex flex-col items-center relative overflow-hidden">
-        <span className="absolute -left-24 -top-24 w-72 h-72 rounded-full bg-cyan-500/[0.07] blur-3xl" />
+        <span className="absolute -left-24 -top-24 w-72 h-72 rounded-full bg-lime-500/[0.07] blur-3xl" />
         <span className="absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-violet-500/[0.07] blur-3xl" />
 
         <Ring
@@ -281,7 +281,7 @@ export default function SpeedTestView({ connected, onNeedConnect }) {
           animate={{ opacity: 1, y: 0 }}
           className="mt-4 text-[13.5px] font-medium text-mist-200 flex items-center gap-2"
         >
-          {running && <span className="w-1.5 h-1.5 rounded-full bg-neon-cyan animate-blink" />}
+          {running && <span className="w-1.5 h-1.5 rounded-full bg-neon-lime animate-blink" />}
           {PHASE_LABEL[phase]}
         </motion.div>
 
@@ -325,7 +325,7 @@ export default function SpeedTestView({ connected, onNeedConnect }) {
                 <span className="text-[11px] text-mist-500 mono">speed.cloudflare.com</span>
               </div>
               <ResultBar icon={ArrowDown} label="Скачивание" value={down.toFixed(1)} max={200} unit="Мбит/с"
-                color="bg-cyan-500/12 border-cyan-400/30 text-neon-cyan" delay={0.05} />
+                color="bg-lime-500/12 border-lime-400/30 text-neon-lime" delay={0.05} />
               <ResultBar icon={ArrowUp} label="Загрузка" value={up.toFixed(1)} max={100} unit="Мбит/с"
                 color="bg-violet-500/12 border-violet-400/30 text-violet-400" delay={0.15} />
               <ResultBar icon={Signal} label="Пинг" value={lat?.avgMs ?? 0} max={300} unit="мс"

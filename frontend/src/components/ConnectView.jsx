@@ -8,6 +8,7 @@ import {
   Globe,
   Import as ImportIcon,
   Power,
+  Rocket,
   Search,
   Server,
   ShieldCheck,
@@ -23,7 +24,7 @@ import { toast } from '../lib/toast'
 
 function StatTile({ icon: Icon, label, value, sub, accent, delay = 0 }) {
   const accents = {
-    cyan: 'text-neon-cyan bg-cyan-500/10 border-cyan-400/25',
+    cyan: 'text-neon-lime bg-lime-500/10 border-lime-400/25',
     violet: 'text-violet-400 bg-violet-500/10 border-violet-400/25',
     emerald: 'text-neon-emerald bg-emerald-500/10 border-emerald-400/25',
     amber: 'text-neon-amber bg-amber-500/10 border-amber-400/25',
@@ -65,14 +66,14 @@ function ServerRow({ s, active, connected, switching, onSelect, index }) {
       title={connected ? 'Переключиться на этот регион (без отключения)' : 'Выбрать сервер'}
       className={`relative w-full text-left px-3 py-2.5 rounded-xl border transition-all duration-200 overflow-hidden cursor-pointer
         ${active
-          ? 'border-cyan-400/45 bg-gradient-to-r from-cyan-500/[0.14] to-violet-500/[0.09] shadow-[0_0_26px_-14px_rgba(34,211,238,1)]'
+          ? 'border-lime-400/45 bg-gradient-to-r from-lime-500/[0.14] to-violet-500/[0.09] shadow-[0_0_26px_-14px_rgba(163,230,53,1)]'
           : 'border-white/[0.07] bg-black/25 hover:border-white/[0.18] hover:bg-white/[0.05]'}`}
     >
       {active && (
         <motion.span
           layoutId="srv-active-bar"
           transition={{ type: 'spring', stiffness: 520, damping: 42 }}
-          className="absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-gradient-to-b from-cyan-300 to-violet-500 shadow-[0_0_10px_2px_rgba(34,211,238,.7)]"
+          className="absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-gradient-to-b from-lime-300 to-violet-500 shadow-[0_0_10px_2px_rgba(163,230,53,.7)]"
         />
       )}
 
@@ -100,12 +101,12 @@ function ServerRow({ s, active, connected, switching, onSelect, index }) {
         <span
           className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center border transition-all
             ${active && connected
-              ? 'border-cyan-400/40 bg-cyan-500/15 text-neon-cyan'
+              ? 'border-lime-400/40 bg-lime-500/15 text-neon-lime'
               : 'border-white/10 bg-white/[0.05] text-mist-500 group-hover:text-white'}`}
         >
           {isTarget
             ? <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: 'linear' }}
-                className="w-3.5 h-3.5 rounded-full border-2 border-cyan-400/30 border-t-cyan-300" />
+                className="w-3.5 h-3.5 rounded-full border-2 border-lime-400/30 border-t-lime-300" />
             : <Zap size={13} />}
         </span>
       </div>
@@ -121,9 +122,9 @@ export default function ConnectView({
   const state = status.connected ? 'on' : (status.connecting || status.switching) ? 'busy' : 'off'
 
   const ringBg = useMemo(() => {
-    if (state === 'on') return 'conic-gradient(from 0deg, #34d399, #22d3ee, #818cf8, #34d399)'
-    if (state === 'busy') return 'conic-gradient(from 0deg, rgba(251,191,36,.1), #fbbf24, rgba(34,211,238,.95), rgba(251,191,36,.1))'
-    return 'conic-gradient(from 210deg, rgba(34,211,238,.55), rgba(139,92,246,.5), rgba(232,121,249,.45), rgba(34,211,238,.55))'
+    if (state === 'on') return 'conic-gradient(from 0deg, #34d399, #a3e635, #818cf8, #34d399)'
+    if (state === 'busy') return 'conic-gradient(from 0deg, rgba(251,191,36,.1), #fbbf24, rgba(163,230,53,.95), rgba(251,191,36,.1))'
+    return 'conic-gradient(from 210deg, rgba(163,230,53,.55), rgba(139,92,246,.5), rgba(232,121,249,.45), rgba(163,230,53,.55))'
   }, [state])
 
   const label = state === 'on' ? 'Отключиться'
@@ -148,6 +149,16 @@ export default function ConnectView({
     if (status.connected) toast('Режим применится при следующем подключении', 'info')
   }
 
+  const fastest = useMemo(
+    () => servers.filter((s) => s.ping >= 0).sort((a, b) => a.ping - b.ping)[0],
+    [servers]
+  )
+  const connectFastest = () => {
+    if (!fastest) return toast('Сначала выполните пинг серверов', 'warn')
+    onSelect(fastest.id)
+    toast(`Самый быстрый: ${fastest.name} · ${fastest.ping} мс`, 'success')
+  }
+
   return (
     <div className="grid grid-cols-[minmax(268px,308px)_1fr] gap-4 h-full overflow-y-auto pr-1 pb-2 content-start">
       {/* ================= левая колонка ================= */}
@@ -162,7 +173,7 @@ export default function ConnectView({
                 ? 'radial-gradient(circle, rgba(52,211,153,.2), transparent 62%)'
                 : state === 'busy'
                   ? 'radial-gradient(circle, rgba(251,191,36,.16), transparent 62%)'
-                  : 'radial-gradient(circle, rgba(34,211,238,.12), transparent 62%)',
+                  : 'radial-gradient(circle, rgba(163,230,53,.12), transparent 62%)',
             }}
           />
 
@@ -177,7 +188,7 @@ export default function ConnectView({
             {state === 'on' && (
               <>
                 <span className="absolute inset-0 rounded-full border-2 border-emerald-400/55 animate-ring-ping pointer-events-none" />
-                <span className="absolute inset-0 rounded-full border-2 border-cyan-400/45 animate-ring-ping-delay pointer-events-none" />
+                <span className="absolute inset-0 rounded-full border-2 border-lime-400/45 animate-ring-ping-delay pointer-events-none" />
               </>
             )}
 
@@ -197,7 +208,7 @@ export default function ConnectView({
                   ? 'bg-[radial-gradient(circle_at_50%_28%,rgba(52,211,153,.2),rgba(6,10,20,.93)_65%)] shadow-[inset_0_0_46px_-16px_rgba(52,211,153,.75)]'
                   : state === 'busy'
                     ? 'bg-[radial-gradient(circle_at_50%_28%,rgba(251,191,36,.16),rgba(6,10,20,.94)_65%)]'
-                    : 'bg-[radial-gradient(circle_at_50%_28%,rgba(34,211,238,.14),rgba(6,10,20,.94)_65%)] group-hover:shadow-[inset_0_0_50px_-14px_rgba(34,211,238,.7)]'}`}
+                    : 'bg-[radial-gradient(circle_at_50%_28%,rgba(163,230,53,.14),rgba(6,10,20,.94)_65%)] group-hover:shadow-[inset_0_0_50px_-14px_rgba(163,230,53,.7)]'}`}
             >
               <motion.span
                 animate={state === 'busy' ? { rotate: [0, 360], scale: [1, 1.12, 1] } : { rotate: 0, scale: 1 }}
@@ -206,7 +217,7 @@ export default function ConnectView({
                   : { type: 'spring', stiffness: 300, damping: 14 }}
                 className={`${
                   state === 'on' ? 'text-neon-emerald drop-shadow-[0_0_16px_rgba(52,211,153,.9)]' :
-                  state === 'busy' ? 'text-neon-amber' : 'text-mist-300 group-hover:text-neon-cyan'
+                  state === 'busy' ? 'text-neon-amber' : 'text-mist-300 group-hover:text-neon-lime'
                 } transition-colors duration-300`}
               >
                 <Power size={44} strokeWidth={2.2} />
@@ -248,7 +259,7 @@ export default function ConnectView({
               animate={{ opacity: 1 }}
               className="mt-3 flex items-center gap-1.5 text-[11px] text-mist-500"
             >
-              <Shuffle size={11} className="text-neon-cyan" />
+              <Shuffle size={11} className="text-neon-lime" />
               клик по региону — мгновенная смена
             </motion.div>
           )}
@@ -259,7 +270,7 @@ export default function ConnectView({
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-4 text-[12.5px] font-medium">
               <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_2px_rgba(34,211,238,.6)] animate-breathe" />
+                <span className="w-2 h-2 rounded-full bg-lime-400 shadow-[0_0_8px_2px_rgba(163,230,53,.6)] animate-breathe" />
                 Скачивание
               </span>
               <span className="flex items-center gap-1.5">
@@ -270,7 +281,7 @@ export default function ConnectView({
             {status.connected && status.mode === 'proxy' ? (
               <button
                 onClick={() => { navigator.clipboard?.writeText(status.proxyAddr); toast('Адрес прокси скопирован', 'success') }}
-                className="flex items-center gap-1.5 text-[11px] font-mono text-mist-500 hover:text-neon-cyan transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 text-[11px] font-mono text-mist-500 hover:text-neon-lime transition-colors cursor-pointer"
               >
                 <Copy size={11} /> {status.proxyAddr}
               </button>
@@ -326,7 +337,7 @@ export default function ConnectView({
                     <motion.span
                       layoutId="mode-pill"
                       transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-                      className="absolute inset-0 rounded-md bg-gradient-to-r from-cyan-500/35 to-violet-500/35 border border-white/15"
+                      className="absolute inset-0 rounded-md bg-gradient-to-r from-lime-500/35 to-violet-500/35 border border-white/15"
                     />
                   )}
                   <span className="relative z-10">{l}</span>
@@ -358,7 +369,7 @@ export default function ConnectView({
         {/* ================= серверы ================= */}
         <Card className="flex-1 min-h-[240px] flex flex-col overflow-hidden">
           <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2.5 border-b border-white/[0.06]">
-            <Server size={15} className="text-neon-cyan shrink-0" />
+            <Server size={15} className="text-neon-lime shrink-0" />
             <div className="min-w-0">
               <div className="text-[13px] font-semibold truncate">Регионы и серверы</div>
               <div className="text-[10.5px] text-mist-500">
@@ -377,7 +388,10 @@ export default function ConnectView({
                 />
               </div>
               <IconBtn title="Пинг всех" onClick={onPingAll} disabled={!servers.length}>
-                <Wifi size={14} className={pinging ? 'animate-ping text-neon-cyan' : ''} />
+                <Wifi size={14} className={pinging ? 'animate-ping text-neon-lime' : ''} />
+              </IconBtn>
+              <IconBtn title={fastest ? `Самый быстрый: ${fastest.name} (${fastest.ping} мс)` : 'Подключиться к самому быстрому'} onClick={connectFastest} disabled={!servers.length}>
+                <Rocket size={14} className="text-neon-lime" />
               </IconBtn>
               <Btn size="xs" variant="ghost" onClick={onNeedImport}>
                 <ImportIcon size={12} /> Импорт
@@ -413,8 +427,8 @@ export default function ConnectView({
           </div>
 
           {pinging && (
-            <div className="px-4 py-2 border-t border-white/[0.06] text-[11px] text-neon-cyan flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-neon-cyan animate-blink" />
+            <div className="px-4 py-2 border-t border-white/[0.06] text-[11px] text-neon-lime flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-neon-lime animate-blink" />
               Пингуем все серверы…
             </div>
           )}

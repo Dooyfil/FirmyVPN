@@ -6,7 +6,7 @@ import { toast } from '../lib/toast'
 
 const LEVEL_STYLES = {
   debug: { cls: 'text-mist-700 border-white/10 bg-white/[0.03]', label: 'DEBUG' },
-  info: { cls: 'text-cyan-300 border-cyan-400/25 bg-cyan-500/[0.08]', label: 'INFO' },
+  info: { cls: 'text-lime-300 border-lime-400/25 bg-lime-500/[0.08]', label: 'INFO' },
   warn: { cls: 'text-amber-300 border-amber-400/25 bg-amber-500/[0.08]', label: 'WARN' },
   error: { cls: 'text-rose-300 border-rose-400/25 bg-rose-500/[0.08]', label: 'ERROR' },
 }

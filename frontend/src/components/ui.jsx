@@ -25,7 +25,7 @@ export function SectionTitle({ icon: Icon, title, sub, right }) {
             initial={{ rotate: -25, scale: 0.7, opacity: 0 }}
             animate={{ rotate: 0, scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 400, damping: 18 }}
-            className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-neon-cyan shadow-[0_0_22px_-8px_rgba(34,211,238,.9)]"
+            className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-neon-lime shadow-[0_0_22px_-8px_rgba(163,230,53,.9)]"
           >
             <Icon size={17} />
           </motion.div>
@@ -47,7 +47,7 @@ export function Toggle({ checked, onChange, disabled = false, accent = 'cyan' })
     ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-[0_0_20px_-4px_rgba(168,85,247,.95)]'
     : accent === 'rose'
       ? 'bg-gradient-to-r from-rose-500 to-orange-500 shadow-[0_0_20px_-4px_rgba(251,113,133,.95)]'
-      : 'bg-gradient-to-r from-cyan-500 to-teal-400 shadow-[0_0_20px_-4px_rgba(34,211,238,.95)]'
+      : 'bg-gradient-to-r from-lime-500 to-teal-400 shadow-[0_0_20px_-4px_rgba(163,230,53,.95)]'
   return (
     <button
       type="button"
@@ -95,7 +95,7 @@ export function Segmented({ options, value, onChange, size = 'md' }) {
               <motion.span
                 layoutId={`seg-${uid}`}
                 transition={{ type: 'spring', stiffness: 520, damping: 40 }}
-                className="absolute inset-0 rounded-lg bg-gradient-to-r from-cyan-500/35 to-violet-500/35 border border-white/15 shadow-[0_0_18px_-6px_rgba(34,211,238,.85)]"
+                className="absolute inset-0 rounded-lg bg-gradient-to-r from-lime-500/30 to-teal-500/30 border border-white/15 shadow-[0_0_18px_-6px_rgba(163,230,53,.85)]"
               />
             )}
             <span className="relative z-10 whitespace-nowrap flex items-center gap-1.5">
@@ -157,7 +157,7 @@ export function IconBtn({ children, onClick, title, danger = false, active = fal
       onClick={onClick}
       title={title}
       className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer
-        ${active ? 'bg-cyan-500/15 text-neon-cyan border border-cyan-400/30' :
+        ${active ? 'bg-lime-500/15 text-neon-lime border border-lime-400/30' :
           danger ? 'text-mist-500 hover:text-rose-400 hover:bg-rose-500/12 border border-transparent hover:border-rose-500/25'
                  : 'text-mist-500 hover:text-white hover:bg-white/10 border border-transparent hover:border-white/15'}
         ${className}`}
@@ -170,17 +170,17 @@ export function IconBtn({ children, onClick, title, danger = false, active = fal
 /* ---------- кнопка ---------- */
 
 const VARIANTS = {
-  primary: `bg-gradient-to-r from-cyan-500 via-sky-500 to-violet-600 text-white
-    shadow-[0_10px_34px_-12px_rgba(34,211,238,.85)]
-    hover:shadow-[0_14px_40px_-10px_rgba(139,92,246,.95)] hover:brightness-110`,
+  primary: `bg-gradient-to-r from-lime-500 via-teal-500 to-emerald-600 text-white
+    shadow-[0_10px_34px_-12px_rgba(163,230,53,.85)]
+    hover:shadow-[0_14px_40px_-10px_rgba(45,212,191,.95)] hover:brightness-110`,
   success: `bg-gradient-to-r from-emerald-500 to-teal-500 text-white
     shadow-[0_10px_34px_-12px_rgba(52,211,153,.85)] hover:brightness-110`,
   ghost: `bg-white/[0.06] border border-white/10 text-mist-300
     hover:bg-white/[0.11] hover:text-white hover:border-white/20`,
   danger: `bg-rose-500/15 border border-rose-500/35 text-rose-300
     hover:bg-rose-500/28 hover:text-white`,
-  glow: `bg-white/[0.05] border border-cyan-400/35 text-cyan-200
-    hover:bg-cyan-500/12 hover:border-cyan-400/60 hover:shadow-[0_0_28px_-8px_rgba(34,211,238,.9)]`,
+  glow: `bg-white/[0.05] border border-lime-400/35 text-lime-200
+    hover:bg-lime-500/12 hover:border-lime-400/60 hover:shadow-[0_0_28px_-8px_rgba(163,230,53,.9)]`,
 }
 
 const SIZES = {
@@ -238,7 +238,7 @@ export function Modal({ open, onClose, title, icon: Icon, children, width = 'w-[
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.07]">
               <div className="flex items-center gap-2.5">
                 {Icon && (
-                  <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/25 to-violet-500/25 border border-white/10 flex items-center justify-center text-neon-cyan">
+                  <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-lime-500/25 to-teal-500/25 border border-white/10 flex items-center justify-center text-neon-lime">
                     <Icon size={16} />
                   </span>
                 )}
@@ -271,7 +271,7 @@ export function Confirm({ open, title, message, onConfirm, onCancel, confirmLabe
 /* ---------- тосты ---------- */
 
 const TOAST_STYLES = {
-  info: { icon: Info, cls: 'text-neon-cyan border-cyan-400/35' },
+  info: { icon: Info, cls: 'text-neon-lime border-lime-400/35' },
   success: { icon: CheckCircle2, cls: 'text-neon-emerald border-emerald-400/35' },
   error: { icon: XCircle, cls: 'text-neon-rose border-rose-400/35' },
   warn: { icon: AlertTriangle, cls: 'text-neon-amber border-amber-400/35' },
@@ -329,11 +329,11 @@ export function Empty({ icon: Icon, title, sub, action }) {
       className="flex flex-col items-center justify-center py-14 text-center"
     >
       <div className="relative mb-5">
-        <span className="absolute inset-0 rounded-2xl bg-cyan-500/25 blur-2xl animate-breathe" />
+        <span className="absolute inset-0 rounded-2xl bg-lime-500/25 blur-2xl animate-breathe" />
         <motion.div
           animate={{ y: [0, -8, 0] }}
           transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}
-          className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/18 to-violet-500/18 border border-white/10 flex items-center justify-center text-neon-cyan"
+          className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-lime-500/18 to-teal-500/18 border border-white/10 flex items-center justify-center text-neon-lime"
         >
           <Icon size={26} />
         </motion.div>
@@ -349,7 +349,7 @@ export function Empty({ icon: Icon, title, sub, action }) {
 
 export function Row({ icon: Icon, title, desc, children, accent = 'cyan', badge }) {
   const accents = {
-    cyan: 'text-neon-cyan bg-cyan-500/10 border-cyan-400/25 shadow-[0_0_18px_-10px_rgba(34,211,238,.9)]',
+    cyan: 'text-neon-lime bg-lime-500/10 border-lime-400/25 shadow-[0_0_18px_-10px_rgba(163,230,53,.9)]',
     violet: 'text-violet-400 bg-violet-500/10 border-violet-400/25 shadow-[0_0_18px_-10px_rgba(139,92,246,.9)]',
     emerald: 'text-neon-emerald bg-emerald-500/10 border-emerald-400/25 shadow-[0_0_18px_-10px_rgba(52,211,153,.9)]',
     amber: 'text-neon-amber bg-amber-500/10 border-amber-400/25 shadow-[0_0_18px_-10px_rgba(251,191,36,.9)]',

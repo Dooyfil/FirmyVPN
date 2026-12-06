@@ -33,7 +33,7 @@ const DNS_OPTIONS = [
 function GroupHead({ icon: Icon, title, sub }) {
   return (
     <div className="px-4 pt-4 pb-1.5 flex items-center gap-2.5">
-      <span className="w-6 h-6 rounded-md bg-white/[0.06] border border-white/10 flex items-center justify-center text-neon-cyan">
+      <span className="w-6 h-6 rounded-md bg-white/[0.06] border border-white/10 flex items-center justify-center text-neon-lime">
         <Icon size={12.5} />
       </span>
       <div className="min-w-0">
@@ -239,14 +239,14 @@ export default function SettingsView({ settings, onSave, status, admin, version,
                     onClick={() => patch({ dns: d.value, customDNS: '' })}
                     className={`relative rounded-lg px-2 py-2 text-[11.5px] font-medium transition-all cursor-pointer border
                       ${active
-                        ? 'border-cyan-400/45 bg-cyan-500/12 text-white shadow-[0_0_18px_-8px_rgba(34,211,238,0.9)]'
+                        ? 'border-lime-400/45 bg-lime-500/12 text-white shadow-[0_0_18px_-8px_rgba(163,230,53,0.9)]'
                         : 'border-white/[0.08] bg-white/[0.03] text-mist-500 hover:text-mist-200 hover:bg-white/[0.07]'}`}
                   >
                     {active && (
                       <motion.span
                         layoutId="dns-active"
                         transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-                        className="absolute inset-0 rounded-lg border border-cyan-400/30"
+                        className="absolute inset-0 rounded-lg border border-lime-400/30"
                       />
                     )}
                     <span className="relative z-10">{d.label}</span>
@@ -328,8 +328,8 @@ export default function SettingsView({ settings, onSave, status, admin, version,
 
       {/* ---------- о программе ---------- */}
       <Card className="px-5 py-4 flex items-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/25 via-indigo-500/20 to-fuchsia-500/25 border border-white/10 flex items-center justify-center">
-          <Sparkles size={20} className="text-neon-cyan" />
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-lime-500/25 via-indigo-500/20 to-fuchsia-500/25 border border-white/10 flex items-center justify-center">
+          <Sparkles size={20} className="text-neon-lime" />
         </div>
         <div className="min-w-0">
           <div className="text-[15px] font-semibold tracking-tight grad-text">FirmyVPN {version ? `v${version}` : ''}</div>

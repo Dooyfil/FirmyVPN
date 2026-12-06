@@ -115,16 +115,16 @@ export default function ImportView({ onImportText, onImportSub, onRefreshSub, on
           {tab === 'sub' && (
             <>
               <Card className="p-4 relative overflow-hidden">
-                <span className="absolute -right-16 -top-16 w-52 h-52 rounded-full bg-cyan-500/[0.07] blur-2xl" />
+                <span className="absolute -right-16 -top-16 w-52 h-52 rounded-full bg-lime-500/[0.07] blur-2xl" />
 
                 <div className="flex items-center justify-between mb-2.5 relative z-10">
                   <label className="text-[13px] font-medium text-mist-300 flex items-center gap-2">
-                    <Rss size={14} className="text-neon-cyan" />
+                    <Rss size={14} className="text-neon-lime" />
                     Вставьте что угодно: ссылки-ключи, подписку или base64
                   </label>
                   <button
                     onClick={paste}
-                    className="flex items-center gap-1.5 text-[12px] text-mist-500 hover:text-neon-cyan transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 text-[12px] text-mist-500 hover:text-neon-lime transition-colors cursor-pointer"
                   >
                     <ClipboardPaste size={13} /> Из буфера
                   </button>
@@ -160,7 +160,7 @@ export default function ImportView({ onImportText, onImportSub, onRefreshSub, on
               {subs.length > 0 && (
                 <Card className="p-4">
                   <div className="text-[13px] font-medium text-mist-300 mb-3 flex items-center gap-2">
-                    <Rss size={14} className="text-neon-cyan" /> Мои подписки
+                    <Rss size={14} className="text-neon-lime" /> Мои подписки
                   </div>
                   <div className="flex flex-col gap-2">
                     <AnimatePresence initial={false}>
@@ -173,7 +173,7 @@ export default function ImportView({ onImportText, onImportSub, onRefreshSub, on
                           exit={{ opacity: 0, x: -30, height: 0 }}
                           className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-black/25 border border-white/[0.06]"
                         >
-                          <span className="w-8 h-8 rounded-lg bg-cyan-500/12 border border-cyan-400/25 flex items-center justify-center text-neon-cyan shrink-0">
+                          <span className="w-8 h-8 rounded-lg bg-lime-500/12 border border-lime-400/25 flex items-center justify-center text-neon-lime shrink-0">
                             <Rss size={14} />
                           </span>
                           <div className="min-w-0 flex-1">
@@ -215,18 +215,18 @@ export default function ImportView({ onImportText, onImportSub, onRefreshSub, on
           {tab === 'file' && (
             <Card
               className={`p-9 flex flex-col items-center justify-center text-center transition-all duration-300 relative overflow-hidden
-                ${dragOver ? 'border-cyan-400/55 shadow-[0_0_60px_-18px_rgba(34,211,238,.9)]' : ''}`}
+                ${dragOver ? 'border-lime-400/55 shadow-[0_0_60px_-18px_rgba(163,230,53,.9)]' : ''}`}
               onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
               onDragLeave={() => setDragOver(false)}
               onDrop={(e) => { e.preventDefault(); setDragOver(false); importFile(e.dataTransfer.files?.[0]) }}
             >
               <span className="absolute inset-0 pointer-events-none"
-                style={{ background: dragOver ? 'radial-gradient(60% 70% at 50% 0%, rgba(34,211,238,.14), transparent 70%)' : 'none' }} />
+                style={{ background: dragOver ? 'radial-gradient(60% 70% at 50% 0%, rgba(163,230,53,.14), transparent 70%)' : 'none' }} />
 
               <motion.div
                 animate={dragOver ? { y: -10, scale: 1.1, rotate: -6 } : { y: 0, scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/22 to-violet-500/22 border border-white/10 flex items-center justify-center text-neon-cyan mb-5 relative"
+                className="w-16 h-16 rounded-2xl bg-gradient-to-br from-lime-500/22 to-violet-500/22 border border-white/10 flex items-center justify-center text-neon-lime mb-5 relative"
               >
                 <Upload size={26} />
               </motion.div>
@@ -248,7 +248,7 @@ export default function ImportView({ onImportText, onImportSub, onRefreshSub, on
               </Btn>
 
               {busy && (
-                <div className="mt-4 text-[12.5px] text-neon-cyan flex items-center gap-2 relative">
+                <div className="mt-4 text-[12.5px] text-neon-lime flex items-center gap-2 relative">
                   <Loader2 size={14} className="animate-spin" /> Обработка…
                 </div>
               )}

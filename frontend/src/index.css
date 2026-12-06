@@ -8,13 +8,13 @@
   --font-sans: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
 
-  --color-ink-950: #03050c;
-  --color-ink-900: #060a14;
-  --color-ink-850: #080d19;
-  --color-ink-800: #0b1120;
-  --color-ink-700: #111a2d;
+  --color-ink-950: #030705;
+  --color-ink-900: #060d09;
+  --color-ink-850: #08110c;
+  --color-ink-800: #0b1610;
+  --color-ink-700: #11221a;
 
-  --color-neon-cyan: #22d3ee;
+  --color-neon-lime: #a3e635;
   --color-neon-blue: #38bdf8;
   --color-neon-violet: #8b5cf6;
   --color-neon-fuchsia: #e879f9;
@@ -41,6 +41,17 @@
   --animate-dash: dashmove 1.6s linear infinite;
   --animate-wiggle: wiggle 2.2s ease-in-out infinite;
   --animate-slide-up: slide-up .5s cubic-bezier(.22,1,.36,1) both;
+  --animate-scan: scan 7s linear infinite;
+  --animate-radar: radar 4s linear infinite;
+}
+
+/* «радар» для статистики */
+@keyframes radar { to { transform: rotate(360deg); } }
+@keyframes scan {
+  0% { transform: translateY(-110%); opacity: 0; }
+  12% { opacity: .55; }
+  60% { opacity: .55; }
+  100% { transform: translateY(110%); opacity: 0; }
 }
 
 /* ---------------- keyframes ---------------- */
@@ -132,14 +143,14 @@ body {
 }
 
 ::selection {
-  background: rgba(34, 211, 238, 0.35);
+  background: rgba(163, 230, 53, 0.35);
   color: white;
 }
 
 input, textarea { user-select: text; cursor: text; }
 
 *:focus-visible {
-  outline: 2px solid rgba(34, 211, 238, 0.65);
+  outline: 2px solid rgba(163, 230, 53, 0.65);
   outline-offset: 2px;
 }
 
@@ -152,7 +163,7 @@ input, textarea { user-select: text; cursor: text; }
   background-clip: padding-box;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.4);
+  background: rgba(163, 230, 53, 0.4);
   background-clip: padding-box;
   border: 2px solid transparent;
 }
@@ -191,7 +202,7 @@ input, textarea { user-select: text; cursor: text; }
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.1),
     0 22px 48px -24px rgba(0,0,0,0.95),
-    0 0 0 1px rgba(34,211,238,0.10);
+    0 0 0 1px rgba(163,230,53,0.10);
 }
 
 .glass-strong {
@@ -213,8 +224,8 @@ input, textarea { user-select: text; cursor: text; }
   border-radius: inherit;
   padding: 1px;
   background: conic-gradient(from var(--sweep, 0deg),
-    rgba(34,211,238,.75), rgba(139,92,246,.55), rgba(232,121,249,.65),
-    rgba(52,211,153,.5), rgba(34,211,238,.75));
+    rgba(163,230,53,.75), rgba(139,92,246,.55), rgba(232,121,249,.65),
+    rgba(52,211,153,.5), rgba(163,230,53,.75));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -231,13 +242,13 @@ input, textarea { user-select: text; cursor: text; }
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(120% 60% at 50% -10%, rgba(34,211,238,.14), transparent 62%);
+  background: radial-gradient(120% 60% at 50% -10%, rgba(163,230,53,.14), transparent 62%);
   pointer-events: none;
 }
 
 /* градиентный текст */
 .grad-text {
-  background: linear-gradient(95deg, #67e8f9 0%, #a5b4fc 45%, #f0abfc 100%);
+  background: linear-gradient(95deg, #bef264 0%, #5eead4 45%, #7dd3fc 100%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -283,8 +294,8 @@ input, textarea { user-select: text; cursor: text; }
 .field::placeholder { color: rgba(139, 147, 173, 0.6); }
 .field:hover { border-color: rgba(255,255,255,0.17); }
 .field:focus {
-  border-color: rgba(34, 211, 238, 0.6);
-  box-shadow: 0 0 0 3px rgba(34,211,238,0.15), 0 0 26px -6px rgba(34,211,238,0.45);
+  border-color: rgba(163, 230, 53, 0.6);
+  box-shadow: 0 0 0 3px rgba(163,230,53,0.15), 0 0 26px -6px rgba(163,230,53,0.45);
   background: rgba(3, 5, 12, 0.85);
 }
 
@@ -298,7 +309,7 @@ input[type="range"] {
   appearance: none;
   height: 5px;
   border-radius: 99px;
-  background: linear-gradient(90deg, rgba(34,211,238,.85), rgba(139,92,246,.85));
+  background: linear-gradient(90deg, rgba(163,230,53,.85), rgba(139,92,246,.85));
   outline: none;
 }
 input[type="range"]::-webkit-slider-thumb {
@@ -307,7 +318,7 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 50%;
   background: #fff;
   border: 3px solid #0b1120;
-  box-shadow: 0 0 0 2px rgba(34,211,238,.8), 0 0 16px rgba(34,211,238,.75);
+  box-shadow: 0 0 0 2px rgba(163,230,53,.8), 0 0 16px rgba(163,230,53,.75);
   cursor: pointer;
   transition: transform .15s ease;
 }
@@ -393,3 +404,59 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
   animation: ticker 40s linear infinite;
 }
 .ticker-track:hover { animation-play-state: paused; }
+
+/* ---------------- HUD-уголки и скан (новый стиль) ---------------- */
+
+.hud { position: relative; }
+.hud::before,
+.hud::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: rgba(163, 230, 53, 0.55);
+  border-style: solid;
+  filter: drop-shadow(0 0 6px rgba(163, 230, 53, 0.45));
+}
+.hud::before {
+  top: 8px; left: 8px;
+  border-width: 1.5px 0 0 1.5px;
+  border-top-left-radius: 6px;
+}
+.hud::after {
+  bottom: 8px; right: 8px;
+  border-width: 0 1.5px 1.5px 0;
+  border-bottom-right-radius: 6px;
+}
+
+.scanline {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.scanline::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 45%;
+  background: linear-gradient(180deg, transparent, rgba(163, 230, 53, 0.055), transparent);
+  animation: scan 7s linear infinite;
+}
+
+/* активный пункт меню: заливка */
+.nav-active {
+  background: linear-gradient(92deg, rgba(163,230,53,.95), rgba(45,212,191,.9));
+  color: #04110a;
+  box-shadow: 0 10px 26px -12px rgba(163,230,53,.85), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.nav-active .nav-icon { color: #04110a; }
+
+/* «стеклянный» рельс меню */
+.rail {
+  background: linear-gradient(180deg, rgba(6,13,9,.72), rgba(3,7,5,.55));
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}

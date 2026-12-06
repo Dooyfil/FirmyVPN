@@ -108,7 +108,7 @@ export default function SpeedGraph({ samples = [], minHeight = 168 }) {
         ctx.shadowBlur = 0
       }
 
-      drawSeries('down', '#22d3ee', 'rgba(34,211,238,0.28)', 'rgba(34,211,238,0.01)', 'rgba(34,211,238,0.9)')
+      drawSeries('down', '#a3e635', 'rgba(163,230,53,0.28)', 'rgba(163,230,53,0.01)', 'rgba(163,230,53,0.9)')
       drawSeries('up', '#a78bfa', 'rgba(167,139,250,0.2)', 'rgba(167,139,250,0.01)', 'rgba(167,139,250,0.8)')
 
       // подпись шкалы
