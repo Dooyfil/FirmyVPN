@@ -33,6 +33,13 @@ func ParseInput(text string, source, subURL, subName string) ([]*model.Server, [
 		return servers, errs
 	}
 
+	// JSON-массив (outbounds или список объектов)
+	if strings.HasPrefix(text, "[") {
+		if servers, errs := parseJSONArray(text, source, subURL, subName); len(servers) > 0 {
+			return servers, errs
+		}
+	}
+
 	// Clash YAML
 	if isClashYAML(text) {
 		servers, errs := parseClashYAML(text, source, subURL, subName)
@@ -66,10 +73,15 @@ func ParseInput(text string, source, subURL, subName string) ([]*model.Server, [
 			errs = append(errs, fmt.Sprintf("%s: %v", clip(line, 60), err))
 			continue
 		}
-		if seen[srv.URI] {
+		if !usableServer(srv) {
+			errs = append(errs, fmt.Sprintf("%s: некорректный адрес сервера", clip(line, 60)))
 			continue
 		}
-		seen[srv.URI] = true
+		key := dedupeKey(srv)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
 		srv.Source = source
 		srv.SubURL = subURL
 		srv.SubName = subName
@@ -100,6 +112,24 @@ func ParseLink(raw string) (*model.Server, error) {
 	default:
 		return nil, errors.New("неизвестная схема (поддерживаются vless, vmess, trojan, ss, hysteria2, tuic, anytls)")
 	}
+}
+
+// dedupeKey — ключ пропуска дублей: URI, а без него — протокол+адрес+имя.
+// Нельзя дедуплицировать по пустому URI: разные серверы схлопнулись бы в один.
+func dedupeKey(s *model.Server) string {
+	if s.URI != "" {
+		return s.URI
+	}
+	return fmt.Sprintf("%s|%s|%d|%s", s.Protocol, s.Host, s.Port, s.Name)
+}
+
+// usableServer отсекает заглушки панелей вида «App not supported» → 0.0.0.0:1.
+func usableServer(s *model.Server) bool {
+	if s == nil || s.Port <= 0 || s.Port > 65535 {
+		return false
+	}
+	h := strings.Trim(strings.ToLower(s.Host), "[]")
+	return h != "" && h != "0.0.0.0" && h != "::"
 }
 
 // ---------- helpers ----------
@@ -822,6 +852,10 @@ func parseJSONConfig(text, source, subURL, subName string) ([]*model.Server, []s
 			errs = append(errs, err.Error())
 			continue
 		}
+		if !usableServer(srv) {
+			errs = append(errs, fmt.Sprintf("%s: некорректный адрес сервера", nameOrAddr(name, host, port)))
+			continue
+		}
 		srv.Source = source
 		srv.SubURL = subURL
 		srv.SubName = subName
@@ -833,6 +867,13 @@ func parseJSONConfig(text, source, subURL, subName string) ([]*model.Server, []s
 	return servers, errs
 }
 
+func nameOrAddr(name, host string, port int) string {
+	if name != "" {
+		return name
+	}
+	return fmt.Sprintf("%s:%d", host, port)
+}
+
 func isOutboundType(t string) bool {
 	switch t {
 	case "vless", "vmess", "trojan", "shadowsocks", "hysteria2", "hysteria", "tuic", "anytls",
@@ -840,6 +881,41 @@ func isOutboundType(t string) bool {
 		return true
 	}
 	return false
+}
+
+// parseJSONArray разбирает JSON-массив: элементы-объекты с "type"
+// (outbound'ы sing-box) превращаются в серверы, остальные пропускаются.
+func parseJSONArray(text, source, subURL, subName string) ([]*model.Server, []string) {
+	var items []json.RawMessage
+	if err := json.Unmarshal([]byte(text), &items); err != nil {
+		return nil, []string{"ошибка JSON: " + err.Error()}
+	}
+	var servers []*model.Server
+	var errs []string
+	seen := map[string]bool{}
+	for _, raw := range items {
+		var m map[string]any
+		if json.Unmarshal(raw, &m) != nil {
+			continue
+		}
+		if _, ok := m["type"].(string); !ok {
+			continue // dns/route/... — не серверы
+		}
+		list, e := parseJSONConfig(string(raw), source, subURL, subName)
+		errs = append(errs, e...)
+		for _, s := range list {
+			key := dedupeKey(s)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			servers = append(servers, s)
+		}
+	}
+	if len(servers) == 0 && len(errs) == 0 {
+		errs = append(errs, "в JSON-массиве нет outbound'ов")
+	}
+	return servers, errs
 }
 
 // ---------- Clash YAML ----------
@@ -915,10 +991,15 @@ func parseClashYAML(text, source, subURL, subName string) ([]*model.Server, []st
 		if srv == nil {
 			continue
 		}
-		if seen[srv.URI] {
+		if !usableServer(srv) {
+			errs = append(errs, fmt.Sprintf("%s: некорректный адрес сервера", p.Name))
 			continue
 		}
-		seen[srv.URI] = true
+		key := dedupeKey(srv)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
 		srv.Source = source
 		srv.SubURL = subURL
 		srv.SubName = subName

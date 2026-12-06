@@ -157,12 +157,13 @@ func (a *App) ImportSubscription(subURL, name string) model.ImportResult {
 		name = shortURL(subURL)
 	}
 	servers, errs := parse.ParseInput(body, "subscription", subURL, name)
-	added := store.AddServers(servers)
-	if added > 0 || len(servers) > 0 {
-		store.SaveSubscription(&model.Subscription{
-			URL: subURL, Name: name, Count: len(servers), LastSync: time.Now().UnixMilli(),
-		})
+	if len(servers) == 0 {
+		return model.ImportResult{Errors: emptySubErrors(errs)}
 	}
+	added := store.AddServers(servers)
+	store.SaveSubscription(&model.Subscription{
+		URL: subURL, Name: name, Count: len(servers), LastSync: time.Now().UnixMilli(),
+	})
 	return model.ImportResult{Added: added, Skipped: len(servers) - added, Errors: errs}
 }
 
@@ -179,6 +180,10 @@ func (a *App) RefreshSubscription(subURL string) model.ImportResult {
 		}
 	}
 	servers, errs := parse.ParseInput(body, "subscription", subURL, subName)
+	if len(servers) == 0 {
+		// не трогаем старые серверы подписки, если новых нет
+		return model.ImportResult{Errors: emptySubErrors(errs)}
+	}
 	// заменяем серверы этой подписки
 	all := store.Servers()
 	filtered := make([]*model.Server, 0, len(all))
@@ -506,13 +511,54 @@ func (a *App) OpenFolder() {
 	}()
 }
 
+// панели подписок узнают клиента по User-Agent и иначе отдают заглушку
+// («App not supported»), поэтому пробуем популярные клиенты и берём ответ,
+// из которого получается больше всего серверов.
+var subUserAgents = []string{
+	"v2rayNG/1.8.19",
+	"ClashforWindows/0.20.39",
+	"sing-box/1.10.0",
+	"Shadowrocket/2.2.0",
+}
+
 func fetchURL(rawURL string) (string, error) {
+	var best string
+	var bestN int
+	var lastErr error
+	for _, ua := range subUserAgents {
+		body, err := fetchURLWithUA(rawURL, ua)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		n := 0
+		if servers, _ := parse.ParseInput(body, "subscription", "", ""); len(servers) > 0 {
+			n = len(servers)
+		}
+		if n > bestN {
+			best, bestN = body, n
+		}
+		if bestN >= 5 {
+			break // достаточно хороший ответ
+		}
+	}
+	if best != "" {
+		return best, nil
+	}
+	if lastErr != nil {
+		return "", lastErr
+	}
+	return "", fmt.Errorf("пустой ответ подписки")
+}
+
+func fetchURLWithUA(rawURL, ua string) (string, error) {
 	client := &http.Client{Timeout: 30 * time.Second}
 	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "FirmyVPN/1.0 (Windows)")
+	req.Header.Set("User-Agent", ua)
+	req.Header.Set("Accept", "*/*")
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
@@ -526,6 +572,12 @@ func fetchURL(rawURL string) (string, error) {
 		return "", err
 	}
 	return string(body), nil
+}
+
+// emptySubErrors дополняет ошибки понятным объяснением пустой подписки.
+func emptySubErrors(errs []string) []string {
+	out := []string{"в подписке нет рабочих серверов (возможно, она истекла или сервис вернул заглушку)"}
+	return append(out, errs...)
 }
 
 func shortURL(u string) string {

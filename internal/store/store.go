@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"FirmyVPN/internal/model"
@@ -59,6 +60,22 @@ func Load() {
 	mu.Lock()
 	defer mu.Unlock()
 	loadJSON("servers.json", &servers)
+	// чистим заглушки вида «App not supported» → 0.0.0.0:1, если они уже сохранены
+	kept := make([]*model.Server, 0, len(servers))
+	for _, s := range servers {
+		if s == nil || s.Port <= 0 || s.Port > 65535 {
+			continue
+		}
+		h := strings.Trim(strings.ToLower(s.Host), "[]")
+		if h == "" || h == "0.0.0.0" || h == "::" {
+			continue
+		}
+		kept = append(kept, s)
+	}
+	if len(kept) != len(servers) {
+		servers = kept
+		_ = saveJSON("servers.json", servers)
+	}
 	loadJSON("subscriptions.json", &subs)
 	settings = model.DefaultSettings()
 	loadJSON("settings.json", &settings)

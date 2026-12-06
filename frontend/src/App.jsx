@@ -171,17 +171,20 @@ export default function App() {
   const doRefreshAllSubs = useCallback(async () => {
     if (!subs.length) { toast('Нет подписок для обновления', 'warn'); return }
     let added = 0
-    let failed = 0
+    let firstErr = ''
     for (const s of subs) {
       try {
         const r = await RefreshSubscription(s.url)
         added += r?.added || 0
-      } catch { failed++ }
+        if (!firstErr && r?.errors?.length) firstErr = r.errors[0]
+      } catch (e) {
+        if (!firstErr) firstErr = String(e || 'ошибка обновления')
+      }
     }
     setServers(await GetServers())
     setSubs(await GetSubscriptions())
-    if (failed && !added) toast('Не удалось обновить подписки: проверьте интернет', 'error')
-    else if (added > 0) toast(`Подписки обновлены: +${added} серверов`, 'success')
+    if (added > 0) toast(`Подписки обновлены: +${added} серверов`, 'success')
+    else if (firstErr) toast(firstErr, 'warn', 5000)
     else toast('Подписки обновлены: новых серверов нет', 'info')
   }, [subs])
 
