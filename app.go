@@ -524,12 +524,16 @@ var subUserAgents = []string{
 func fetchURL(rawURL string) (string, error) {
 	var best string
 	var bestN int
+	var firstBody string
 	var lastErr error
 	for _, ua := range subUserAgents {
 		body, err := fetchURLWithUA(rawURL, ua)
 		if err != nil {
 			lastErr = err
 			continue
+		}
+		if firstBody == "" {
+			firstBody = body
 		}
 		n := 0
 		if servers, _ := parse.ParseInput(body, "subscription", "", ""); len(servers) > 0 {
@@ -545,10 +549,14 @@ func fetchURL(rawURL string) (string, error) {
 	if best != "" {
 		return best, nil
 	}
+	if firstBody != "" {
+		// отдаём как есть: парсер объяснит, что в ответе нет серверов
+		return firstBody, nil
+	}
 	if lastErr != nil {
 		return "", lastErr
 	}
-	return "", fmt.Errorf("пустой ответ подписки")
+	return "", fmt.Errorf("сервис подписки вернул пустой ответ")
 }
 
 func fetchURLWithUA(rawURL, ua string) (string, error) {
