@@ -1,120 +1,172 @@
 import SwiftUI
 import UIKit
-import Foundation
 
-// MARK: - Палитра
+// MARK: - FirmyVPN Obsidian / Liquid Glass (single theme)
 
 enum Theme {
-    static let bg = Color(red: 0.01, green: 0.02, blue: 0.06)
-    static let accent = Color(red: 0.06, green: 0.94, blue: 0.98)   // яркий неон-циан
-    static let violet = Color(red: 0.72, green: 0.56, blue: 0.97)
-    static let pink = Color(red: 0.95, green: 0.45, blue: 0.70)
-    static let ok = Color(red: 0.18, green: 0.86, blue: 0.56)
-    static let warn = Color(red: 0.96, green: 0.64, blue: 0.26)
-    static let err = Color(red: 0.97, green: 0.28, blue: 0.35)
+    // Base
+    static let bg      = Color(red: 0.020, green: 0.020, blue: 0.027)   // #050507
+    static let bg2     = Color(red: 0.051, green: 0.051, blue: 0.067)   // #0d0d11
+    static let surface = Color(red: 0.071, green: 0.071, blue: 0.086)   // #121216
 
-    static let text1 = Color.white
-    static let text2 = Color.white.opacity(0.78)
-    static let text3 = Color.white.opacity(0.48)
+    // Accent = monochrome white/silver (no color themes)
+    static let accent  = Color.white
+    static let accent2 = Color(red: 0.83, green: 0.84, blue: 0.87)     // #d3d6dc
+    static let accent3 = Color(red: 0.56, green: 0.58, blue: 0.62)     // #8f949d
+
+    // Semantic (muted, to keep meaning without breaking monochrome feel)
+    static let ok      = Color(red: 0.56, green: 0.90, blue: 0.72)
+    static let warn    = Color(red: 0.95, green: 0.80, blue: 0.52)
+    static let err     = Color(red: 0.96, green: 0.46, blue: 0.50)
+
+    // Text
+    static let text1 = Color(red: 0.957, green: 0.961, blue: 0.969)    // #f4f5f7
+    static let text2 = Color.white.opacity(0.72)
+    static let text3 = Color.white.opacity(0.42)
+
+    // Lines / glass
+    static let line   = Color.white.opacity(0.10)
+    static let line2  = Color.white.opacity(0.20)
+    static let glass  = Color.white.opacity(0.055)
+    static let glass2 = Color.white.opacity(0.085)
 
     static var neon: LinearGradient {
-        LinearGradient(colors: [accent, violet], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: [Color.white, Color(red: 0.78, green: 0.80, blue: 0.84)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
     }
-    static var neonShadow: Color { Color(red: 0.00, green: 0.95, blue: 0.98).opacity(0.75) }
+    static var steel: LinearGradient {
+        LinearGradient(colors: [Color.white.opacity(0.18), Color.white.opacity(0.05)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 }
 
-// MARK: - Аврора-фон
+// MARK: - Haptics
 
-/// Тёмный фон с 5-тью медленно дышащими неоновыми пятнами + мерцающие точки.
+enum Haptic {
+    static func light()  { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func medium() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    static func soft()   { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+    static func success(){ UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func warn()   { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    static func error()  { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+}
+
+// MARK: - Background (obsidian aurora, monochrome)
+
 struct AuroraBackground: View {
     @State private var drift = false
-    @State private var twinkle = false
+    @State private var breathe = false
 
     var body: some View {
         ZStack {
-            Theme.bg
-            blob(Theme.accent, size: 540, x: -160, y: -360, delay: 0)
-            blob(Theme.violet, size: 460, x: 170, y: -120, delay: 1.8)
-            blob(Theme.pink, size: 400, x: -90, y: 330, delay: 3.4)
-            blob(Theme.accent.opacity(0.85), size: 260, x: 200, y: 110, delay: 5.2)
-            blob(Theme.pink.opacity(0.8), size: 200, x: 60, y: 200, delay: 6.8)
-            twinkles
-            // светящаяся сетка-звёзды
-            RadialGradient(colors: [.white.opacity(0.07), .clear], center: .topTrailing, startRadius: 0, endRadius: 560)
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { twinkle = true }
-        }
-    }
+            LinearGradient(colors: [Color(red: 0.012, green: 0.012, blue: 0.018),
+                                    Color(red: 0.035, green: 0.035, blue: 0.045)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
 
-    private var twinkles: some View {
-        GeometryReader { g in
-            ZStack {
-                ForEach(Array(0..<22), id: \.self) { i in
-                    let x = g.size.width * CGFloat((i * 37 + i * i * 13) % 23) / 23 + g.size.width / 46
-                    let y = g.size.height * CGFloat((i * 29 + i * i * 7) % 19) / 19 + g.size.height / 38
-                    let w = CGFloat(1 + (i % 3))
-                    let phase = Double(i % 7) * 0.37
-                    Circle()
-                        .fill(Theme.text3.opacity(0.16))
-                        .frame(width: w, height: w)
-                        .opacity(twinkle ? 0.25 + 0.35 * sin(1.5 + phase) : 0.08)
-                        .position(x: x, y: y)
-                }
+            // soft white/gray aurora blobs
+            blob(Color.white.opacity(0.13), size: 520, x: -170, y: -340, blur: 120, dur: 18)
+            blob(Color(red: 0.75, green: 0.77, blue: 0.82).opacity(0.10), size: 460, x: 190, y: -80, blur: 120, dur: 22)
+            blob(Color.white.opacity(0.08), size: 520, x: -40, y: 360, blur: 130, dur: 26)
+            blob(Color(red: 0.60, green: 0.63, blue: 0.70).opacity(0.08), size: 260, x: 160, y: 180, blur: 90, dur: 16)
+
+            // top sheen
+            RadialGradient(colors: [Color.white.opacity(0.07), .clear],
+                           center: .top, startRadius: 0, endRadius: 520)
+                .ignoresSafeArea()
+
+            // bottom glow (breathing)
+            VStack {
+                Spacer()
+                Ellipse()
+                    .fill(RadialGradient(colors: [Color.white.opacity(breathe ? 0.10 : 0.05), .clear],
+                                         center: .center, startRadius: 0, endRadius: 260))
+                    .frame(width: 520, height: 260)
+                    .offset(y: 120)
+                    .blur(radius: 10)
             }
+            .ignoresSafeArea()
+
+            // subtle vignette
+            RadialGradient(colors: [.clear, Color.black.opacity(0.55)],
+                           center: .center, startRadius: 120, endRadius: 700)
+                .ignoresSafeArea()
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { breathe = true }
         }
     }
 
-    private func blob(_ color: Color, size: CGFloat, x: CGFloat, y: CGFloat, delay: Double) -> some View {
+    private func blob(_ color: Color, size: CGFloat, x: CGFloat, y: CGFloat, blur: CGFloat, dur: Double) -> some View {
         Circle()
-            .fill(color.opacity(0.34))
+            .fill(color)
             .frame(width: size, height: size)
-            .blur(radius: 110)
-            .offset(x: drift ? x + 60 : x - 45, y: drift ? y - 45 : y + 45)
-            .animation(.easeInOut(duration: 9).repeatForever(autoreverses: true).delay(delay), value: drift)
-            .onAppear { drift = true }
+            .blur(radius: blur)
+            .offset(x: drift ? x + 50 : x - 40, y: drift ? y - 35 : y + 40)
+            .onAppear {
+                withAnimation(.easeInOut(duration: dur).repeatForever(autoreverses: true)) { drift = true }
+            }
     }
 }
 
-// MARK: - Стекло
+// MARK: - Glass card modifier
 
 struct GlassCard<Content: View>: View {
     var glow: Color = .clear
+    var radius: CGFloat = 26
+    var padding: CGFloat = 16
     @ViewBuilder var content: Content
 
     var body: some View {
         content
-            .padding(16)
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .stroke(
-                        LinearGradient(colors: [Color.white.opacity(0.38), Color.white.opacity(0.08)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 1
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .fill(LinearGradient(colors: [Color.white.opacity(0.10), Color.white.opacity(0.03)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
                     )
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.07)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
             )
-            .shadow(color: glow.opacity(glow == .clear ? 0 : 0.45), radius: 30, y: 12)
-            .shadow(color: .black.opacity(0.5), radius: 22, y: 16)
+            .overlay(alignment: .top) {
+                // top hairline shine
+                Capsule()
+                    .fill(LinearGradient(colors: [.clear, Color.white.opacity(0.55), .clear],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: 120, height: 1)
+                    .padding(.top, 1)
+                    .opacity(0.7)
+            }
+            .shadow(color: glow == .clear ? .clear : glow.opacity(0.18), radius: 28, y: 10)
+            .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
     }
 }
 
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 12, weight: .black, design: .rounded))
-            .tracking(1.8)
-            .kerning(0)
-            .foregroundStyle(Theme.text3)
-            .lineLimit(1)
-            .padding(.leading, 6)
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(Theme.neon)
+                .frame(width: 3, height: 12)
+            Text(text.uppercased())
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .tracking(1.6)
+                .foregroundStyle(Theme.text3)
+                .lineLimit(1)
+        }
+        .padding(.leading, 2)
     }
 }
 
-// MARK: - Кнопка питания
+// MARK: - Power button (monochrome liquid glass)
 
 struct PowerButton: View {
     let isOn: Bool
@@ -124,64 +176,97 @@ struct PowerButton: View {
     @State private var pulse = false
     @State private var press = false
     @State private var spin = false
+    @State private var breathe = false
 
     var body: some View {
-        ZStack {
-            if isOn {
-                // пульсирующее ореольное кольцо
-                Circle()
-                    .stroke(Theme.accent.opacity(0.35), lineWidth: 4)
-                    .frame(width: 168, height: 168)
-                    .scaleEffect(pulse ? 1.6 : 1.0)
-                    .opacity(pulse ? 0 : 0.75)
-                    .animation(.easeOut(duration: 2.2).repeatForever(autoreverses: false), value: pulse)
-                    .onAppear { pulse = true }
-            }
-
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: isOn
-                            ? [Theme.accent.opacity(0.96), Theme.violet.opacity(0.93), Theme.pink.opacity(0.88)]
-                            : [Color.white.opacity(0.17), Color.white.opacity(0.07)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 168, height: 168)
-                .overlay(Circle().stroke(Color.white.opacity(isOn ? 0.35 : 0.2), lineWidth: 1.5))
-                .shadow(color: isOn ? Theme.accent.opacity(0.7) : Color.white.opacity(0.1), radius: isOn ? 34 : 14, y: isOn ? 12 : 4)
-                .scaleEffect(press ? 0.93 : 1)
-
-            if busy {
-                Circle()
-                    .trim(from: 0, to: 0.28)
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .frame(width: 168, height: 168)
-                    .rotationEffect(.degrees(spin ? 360 : 0))
-                    .animation(.linear(duration: 0.9).repeatForever(autoreverses: false), value: spin)
-                    .onAppear { spin = true }
-            } else {
-                Image(systemName: "power")
-                    .font(.system(size: 56, weight: .bold))
-                    .foregroundStyle(isOn ? Color.white : Theme.text2)
-                    .shadow(color: .black.opacity(0.3), radius: 8, y: 2)
-            }
-        }
-        .contentShape(Circle())
-        .scaleEffect(busy ? 0.97 : 1)
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in if !press { press = true } }
-                .onEnded { _ in
-                    press = false
-                    action()
+        Button {
+            Haptic.medium()
+            action()
+        } label: {
+            ZStack {
+                // outer pulse rings when on
+                if isOn {
+                    ForEach(0..<2, id: \.self) { i in
+                        Circle()
+                            .stroke(Color.white.opacity(0.22), lineWidth: 1.5)
+                            .frame(width: 170, height: 170)
+                            .scaleEffect(pulse ? 1.55 + CGFloat(i) * 0.18 : 1.0)
+                            .opacity(pulse ? 0 : 0.55)
+                            .animation(.easeOut(duration: 2.4).repeatForever(autoreverses: false).delay(Double(i) * 0.7), value: pulse)
+                    }
                 }
-        )
-        .accessibilityLabel(isOn ? "Отключить" : "Подключить")
+
+                // ambient glow
+                Circle()
+                    .fill(RadialGradient(colors: [Color.white.opacity(isOn ? 0.22 : 0.07), .clear],
+                                         center: .center, startRadius: 10, endRadius: 120))
+                    .frame(width: 240, height: 240)
+                    .scaleEffect(breathe ? 1.06 : 0.96)
+                    .animation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true), value: breathe)
+
+                // main body
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: isOn
+                                ? [Color.white.opacity(0.28), Color.white.opacity(0.10)]
+                                : [Color.white.opacity(0.10), Color.white.opacity(0.04)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 170, height: 170)
+                    .overlay(
+                        Circle()
+                            .stroke(LinearGradient(colors: [Color.white.opacity(isOn ? 0.75 : 0.28), Color.white.opacity(0.08)],
+                                                   startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+                    )
+                    .overlay(
+                        Circle()
+                            .fill(RadialGradient(colors: [Color.white.opacity(isOn ? 0.20 : 0.06), .clear],
+                                                 center: .topLeading, startRadius: 0, endRadius: 120))
+                    )
+                    .shadow(color: isOn ? Color.white.opacity(0.25) : .black.opacity(0.2), radius: isOn ? 28 : 10, y: 10)
+                    .shadow(color: .black.opacity(0.45), radius: 18, y: 14)
+
+                // inner ring
+                Circle()
+                    .stroke(Color.white.opacity(isOn ? 0.18 : 0.08), lineWidth: 1)
+                    .frame(width: 138, height: 138)
+
+                if busy {
+                    Circle()
+                        .trim(from: 0, to: 0.28)
+                        .stroke(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                        .frame(width: 170, height: 170)
+                        .rotationEffect(.degrees(spin ? 360 : 0))
+                        .onAppear { withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { spin = true } }
+                }
+
+                VStack(spacing: 6) {
+                    Image(systemName: "power")
+                        .font(.system(size: 52, weight: .semibold))
+                        .foregroundStyle(isOn ? Color.white : Theme.text2)
+                    Text(isOn ? "ON" : "OFF")
+                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .tracking(2)
+                        .foregroundStyle(isOn ? Color.white.opacity(0.85) : Theme.text3)
+                }
+            }
+            .scaleEffect(press ? 0.94 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in
+            if !press { withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) { press = true } }
+        }.onEnded { _ in
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { press = false }
+        })
+        .accessibilityLabel(isOn ? "Отключить VPN" : "Подключить VPN")
+        .onAppear { pulse = true; breathe = true }
+        .onChange(of: isOn) { _ in pulse = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { pulse = true } }
     }
 }
 
-// MARK: - Статус-пилюля
+// MARK: - Status pill
 
 struct StatusPill: View {
     let text: String
@@ -192,99 +277,100 @@ struct StatusPill: View {
         HStack(spacing: 7) {
             Circle()
                 .fill(color)
-                .frame(width: 8, height: 8)
-                .shadow(color: color, radius: glow ? 8 : 4)
-                .opacity(glow ? 1 : 0.7)
+                .frame(width: 7, height: 7)
+                .shadow(color: color.opacity(0.9), radius: glow ? 7 : 3)
+                .scaleEffect(glow ? 1.0 : 0.85)
             Text(text)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(color)
+                .lineLimit(1)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(color.opacity(0.14), in: Capsule())
-        .overlay(Capsule().stroke(color.opacity(0.4), lineWidth: 1))
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { glow = true }
-        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(color.opacity(0.12), in: Capsule())
+        .overlay(Capsule().stroke(color.opacity(0.35), lineWidth: 1))
+        .onAppear { withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { glow = true } }
     }
 }
 
-// MARK: - Неон-тумблер
+// MARK: - Toggle style
 
 struct NeonToggleStyle: ToggleStyle {
-    var onColor: Color = Theme.accent
     func makeBody(configuration: Configuration) -> some View {
-        HStack {
+        HStack(spacing: 12) {
             configuration.label
-                .foregroundStyle(Theme.text2)
-            Spacer(minLength: 10)
+            Spacer(minLength: 8)
             ZStack(alignment: configuration.isOn ? .trailing : .leading) {
                 Capsule()
-                    .fill(configuration.isOn ? onColor.opacity(0.3) : Color.white.opacity(0.12))
-                    .frame(width: 60, height: 32)
-                    .overlay(Capsule().stroke(configuration.isOn ? onColor.opacity(0.75) : Color.white.opacity(0.16), lineWidth: 1))
+                    .fill(configuration.isOn ? Color.white.opacity(0.22) : Color.white.opacity(0.10))
+                    .frame(width: 54, height: 32)
+                    .overlay(Capsule().stroke(configuration.isOn ? Color.white.opacity(0.65) : Color.white.opacity(0.14), lineWidth: 1))
                 Circle()
-                    .fill(configuration.isOn ? onColor : Color.white.opacity(0.7))
-                    .frame(width: 26, height: 26)
-                    .shadow(color: configuration.isOn ? onColor.opacity(0.9) : .clear, radius: 9)
-                    .padding(3)
+                    .fill(configuration.isOn ? Color.white : Color.white.opacity(0.55))
+                    .frame(width: 24, height: 24)
+                    .shadow(color: configuration.isOn ? Color.white.opacity(0.55) : .clear, radius: 8)
+                    .padding(4)
             }
-            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isOn)
-            .onTapGesture { withAnimation { configuration.isOn.toggle() } }
+            .contentShape(Capsule())
+            .onTapGesture {
+                Haptic.light()
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) { configuration.isOn.toggle() }
+            }
         }
     }
 }
 
-// MARK: - Кнопки
+// MARK: - Primary button
 
 struct NeonButton: View {
     let title: String
     var icon: String? = nil
-    var color: Color = Theme.accent
     var filled: Bool = true
-    var fontSize: CGFloat = 14
-    var height: CGFloat = 46
+    var destructive: Bool = false
+    var fontSize: CGFloat = 15
+    var height: CGFloat = 50
     let action: () -> Void
 
     @State private var pressed = false
-    @State private var glow = false
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            Haptic.light()
+            action()
+        } label: {
             HStack(spacing: 8) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: fontSize + 2, weight: .semibold))
-                }
+                if let icon { Image(systemName: icon).font(.system(size: fontSize, weight: .semibold)) }
                 Text(title)
-                    .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                    .font(.system(size: fontSize, weight: .semibold, design: .rounded))
                     .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity)
+                    .minimumScaleFactor(0.85)
             }
-            .foregroundStyle(filled ? Color.white : color)
-            .padding(.horizontal, 16)
+            .foregroundStyle(filled ? (destructive ? Color.white : Color.black) : (destructive ? Theme.err : Theme.text1))
+            .frame(maxWidth: .infinity)
             .frame(height: height)
             .background {
-                if filled {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(color)
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.25), lineWidth: 1))
-                        .shadow(color: color.opacity(0.5), radius: 12, y: 5)
-                } else {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.white.opacity(0.08))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color.opacity(0.5), lineWidth: 1))
-                }
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(filled
+                          ? (destructive ? AnyShapeStyle(Theme.err.opacity(0.85)) : AnyShapeStyle(LinearGradient(colors: [Color.white, Color(red: 0.82, green: 0.84, blue: 0.88)], startPoint: .top, endPoint: .bottom)))
+                          : AnyShapeStyle(Color.white.opacity(0.07)))
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(filled ? Color.white.opacity(0.35) : Color.white.opacity(0.14), lineWidth: 1)
+            )
+            .shadow(color: filled && !destructive ? Color.white.opacity(0.12) : .clear, radius: 14, y: 6)
         }
         .buttonStyle(.plain)
-        .scaleEffect(pressed ? 0.97 : 1.0)
-        .animation(.spring(response: 0.2, dampingFraction: 0.8), value: pressed)
+        .scaleEffect(pressed ? 0.97 : 1)
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in
+            withAnimation(.easeOut(duration: 0.12)) { pressed = true }
+        }.onEnded { _ in
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { pressed = false }
+        })
     }
 }
 
-// MARK: - Цифры
+// MARK: - Animated number
 
 struct AnimatedNumber: View {
     let value: Double
@@ -295,9 +381,31 @@ struct AnimatedNumber: View {
         Text(String(format: format, shown))
             .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
             .lineLimit(1)
-            .onAppear { shown = value }
-            .onChange(of: value) { v in
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { shown = v }
+            .onAppear { animate(to: value) }
+            .onChange(of: value) { v in animate(to: v) }
+    }
+
+    private func animate(to v: Double) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { shown = v }
+    }
+}
+
+// MARK: - Appear animation helper
+
+struct Reveal: ViewModifier {
+    let delay: Double
+    @State private var show = false
+    func body(content: Content) -> some View {
+        content
+            .opacity(show ? 1 : 0)
+            .offset(y: show ? 0 : 14)
+            .scaleEffect(show ? 1 : 0.985)
+            .onAppear {
+                withAnimation(.spring(response: 0.55, dampingFraction: 0.82).delay(delay)) { show = true }
             }
     }
+}
+
+extension View {
+    func reveal(_ delay: Double = 0) -> some View { modifier(Reveal(delay: delay)) }
 }

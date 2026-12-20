@@ -4,179 +4,265 @@ import UIKit
 struct ServersView: View {
     @EnvironmentObject var state: AppState
     @State private var pinging = false
-    @State private var editMode = false
+    @State private var query = ""
+    @State private var sortByPing = false
+
+    private var filtered: [(offset: Int, element: Server)] {
+        let base = Array(state.servers.enumerated())
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let f = q.isEmpty ? base : base.filter {
+            $0.element.title.lowercased().contains(q)
+            || $0.element.host.lowercased().contains(q)
+            || $0.element.protocolName.lowercased().contains(q)
+        }
+        if sortByPing {
+            return f.sorted { a, b in
+                let pa = a.element.ping < 0 ? Int.max : a.element.ping
+                let pb = b.element.ping < 0 ? Int.max : b.element.ping
+                return pa < pb
+            }
+        }
+        return f
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 12) {
-                    if state.servers.isEmpty { empty } else { list }
+                VStack(spacing: 14) {
+                    controls.reveal(0.02)
+
+                    if state.servers.isEmpty {
+                        emptyState.reveal(0.08)
+                    } else if filtered.isEmpty {
+                        noResults.reveal(0.08)
+                    } else {
+                        LazyVStack(spacing: 10) {
+                            ForEach(Array(filtered.enumerated()), id: \.element.element.id) { i, pair in
+                                row(pair.element, index: pair.offset)
+                                    .reveal(Double(i) * 0.03)
+                            }
+                        }
+                    }
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 44)
+                .padding(.top, 10)
+                .padding(.bottom, 48)
             }
             .background(Color.clear)
             .navigationTitle("Серверы")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
+                        guard !pinging else { return }
+                        Haptic.light()
                         pinging = true
-                        Task {
-                            await state.pingAll()
-                            pinging = false
-                        }
+                        Task { await state.pingAll(); pinging = false; Haptic.success() }
                     } label: {
-                        if pinging {
-                            ProgressView().tint(Theme.accent)
-                        } else {
-                            Image(systemName: "bolt.horizontal.circle")
-                                .font(.system(size: 16, weight: .medium))
-                                .foregroundStyle(Theme.accent)
+                        HStack(spacing: 6) {
+                            if pinging {
+                                ProgressView().tint(.white).scaleEffect(0.75)
+                            } else {
+                                Image(systemName: "bolt.fill")
+                            }
+                            Text("Пинг")
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
                         }
+                        .foregroundStyle(Theme.text1)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Color.white.opacity(0.08), in: Capsule())
+                        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
                     }
                     .disabled(pinging || state.servers.isEmpty)
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if !state.servers.isEmpty {
-                        Button(editMode ? "Готово" : "Изменить") { editMode.toggle() }
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Theme.accent)
-                    }
-                }
             }
         }
     }
 
-    private var empty: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "server.rack")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(Theme.text3)
-                .padding(.top, 60)
-            Text("Пока нет серверов")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.text1)
-                .lineLimit(1)
-            Text("Импортируйте ключи во вкладке Импорт")
-                .font(.system(size: 13, design: .rounded))
-                .foregroundStyle(Theme.text3)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lineLimit(3)
+    private var controls: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(Theme.text3)
+                TextField("Поиск по имени, хосту, протоколу", text: $query)
+                    .font(.system(size: 14, design: .rounded))
+                    .foregroundStyle(Theme.text1)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.text3)
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.line, lineWidth: 1))
+
+            HStack(spacing: 10) {
+                chip("По порядку", active: !sortByPing) { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { sortByPing = false } }
+                chip("По пингу", active: sortByPing) { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { sortByPing = true } }
+                Spacer()
+                Text("\(state.servers.count) шт.")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.text3)
+            }
         }
     }
 
-    private var list: some View {
-        VStack(spacing: 12) {
-            ForEach(Array(state.servers.enumerated()), id: \.element.id) { pair in
-                row(pair.element, index: pair.offset)
-            }
-            .onDelete { indexSet in
-                for i in indexSet {
-                    let id = state.servers[i].id
-                    state.servers.remove(at: i)
-                    if state.settings.selectedServer == id {
-                        state.settings.selectedServer = state.servers.first?.id ?? ""
-                    }
-                }
-                state.save()
-            }
+    private func chip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button { Haptic.light(); action() } label: {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(active ? .black : Theme.text2)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(active ? Color.white : Color.white.opacity(0.06), in: Capsule())
+                .overlay(Capsule().stroke(active ? Color.clear : Theme.line, lineWidth: 1))
         }
+        .buttonStyle(.plain)
+    }
+
+    private var emptyState: some View {
+        GlassCard(radius: 28, padding: 28) {
+            VStack(spacing: 14) {
+                ZStack {
+                    Circle().fill(Color.white.opacity(0.07)).frame(width: 74, height: 74)
+                    Image(systemName: "server.rack")
+                        .font(.system(size: 30, weight: .light))
+                        .foregroundStyle(Theme.text2)
+                }
+                Text("Пока нет серверов")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.text1)
+                Text("Добавьте подписку или ключ во вкладке «Импорт» — серверы появятся здесь.")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.text3)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+        }
+    }
+
+    private var noResults: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 28))
+                .foregroundStyle(Theme.text3)
+            Text("Ничего не найдено")
+                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.text2)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 50)
     }
 
     private func row(_ s: Server, index: Int) -> some View {
         let selected = s.id == state.selectedServer?.id
-        return GlassCard(glow: selected ? Theme.accent : .clear) {
+        return Button {
+            Haptic.medium()
+            state.switchTo(s)
+        } label: {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle()
-                        .fill(selected ? Theme.accent : Color.white.opacity(0.14))
-                        .frame(width: 42, height: 42)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(selected ? Color.white : Color.white.opacity(0.08))
+                        .frame(width: 46, height: 46)
                     Text(glyph(s.protocolName))
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(selected ? .white : Theme.accent)
-                        .frame(width: 42, height: 42)
-                        .lineLimit(1)
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(selected ? .black : Theme.text1)
                 }
-                if !selected {
-                    Circle()
-                        .stroke(Theme.accent.opacity(0.25), lineWidth: 1.2)
-                        .frame(width: 42, height: 42)
-                }
+
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(s.title)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.text1)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Text(s.title)
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.text1)
+                            .lineLimit(1)
+                        if selected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.ok)
+                        }
+                    }
+                    HStack(spacing: 8) {
                         Text(s.protocolShort)
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.violet)
-                            .padding(.horizontal, 6)
+                            .font(.system(size: 9, weight: .heavy, design: .rounded))
+                            .foregroundStyle(Theme.text2)
+                            .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Theme.violet.opacity(0.18), in: Capsule())
+                            .background(Color.white.opacity(0.08), in: Capsule())
                         Text("\(s.host):\(s.port)")
-                            .font(.system(size: 11, design: .rounded))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(Theme.text3)
                             .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: .infinity)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer(minLength: 4)
+
                 pingBadge(s.ping)
-                if editMode {
-                    Image(systemName: "trash")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.err)
-                        .onTapGesture {
-                            withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
-                                state.servers.removeAll { $0.id == s.id }
-                                if state.settings.selectedServer == s.id {
-                                    state.settings.selectedServer = state.servers.first?.id ?? ""
-                                }
-                            }
-                            state.save()
-                        }
-                }
             }
-            .contentShape(Rectangle())
+            .padding(14)
+            .background {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(LinearGradient(colors: [Color.white.opacity(selected ? 0.14 : 0.07), Color.white.opacity(0.02)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing)))
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(selected ? Color.white.opacity(0.45) : Theme.line, lineWidth: selected ? 1.2 : 1)
+            )
+            .shadow(color: selected ? Color.white.opacity(0.08) : .clear, radius: 18, y: 8)
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard !editMode else { return }
-            state.switchTo(s)
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        }
+        .buttonStyle(.plain)
         .contextMenu {
-            Button("Пинговать") { state.ping(index) }
-            Button("Выбрать и подключить") { state.switchTo(s) }
+            Button { state.switchTo(s) } label: { Label("Подключить", systemImage: "power") }
+            Button { state.ping(index) } label: { Label("Проверить пинг", systemImage: "timer") }
+            Divider()
+            Button(role: .destructive) {
+                delete(s)
+            } label: { Label("Удалить", systemImage: "trash") }
         }
     }
 
     private func pingBadge(_ p: Int) -> some View {
         let color: Color = p < 0 ? Theme.text3 : (p < 120 ? Theme.ok : (p < 300 ? Theme.warn : Theme.err))
         return Text(p < 0 ? "—" : "\(p) мс")
-            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .font(.system(size: 11, weight: .bold, design: .rounded))
             .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(color.opacity(0.16), in: Capsule())
-            .overlay(Capsule().stroke(color.opacity(0.5), lineWidth: 1))
-            .frame(width: 62, alignment: .center)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(minWidth: 64)
+            .background(color.opacity(0.10), in: Capsule())
+            .overlay(Capsule().stroke(color.opacity(0.28), lineWidth: 1))
+    }
+
+    private func delete(_ s: Server) {
+        Haptic.warn()
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+            state.servers.removeAll { $0.id == s.id }
+            if state.settings.selectedServer == s.id {
+                state.settings.selectedServer = state.servers.first?.id ?? ""
+            }
+        }
+        state.save()
     }
 
     private func glyph(_ p: String) -> String {
-        switch p {
-        case "vless": return "V"
+        switch p.lowercased() {
+        case "vless": return "VL"
         case "vmess": return "VM"
         case "trojan": return "TR"
-        case "shadowsocks": return "SS"
-        case "hysteria2": return "H2"
+        case "shadowsocks", "ss": return "SS"
+        case "hysteria2", "hy2": return "H2"
         case "tuic": return "TU"
         case "anytls": return "AT"
         default: return String(p.prefix(2)).uppercased()

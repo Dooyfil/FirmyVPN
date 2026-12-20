@@ -3,7 +3,6 @@ import SwiftUI
 @main
 struct FirmyVPNApp: App {
     @StateObject private var state = AppState()
-    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -11,9 +10,8 @@ struct FirmyVPNApp: App {
                 .environmentObject(state)
                 .environmentObject(state.vpn)
                 .preferredColorScheme(.dark)
-                .tint(Theme.accent)
+                .tint(.white)
                 .onOpenURL { url in
-                    // firmyvpn://toggle — из виджета/ссылки; иначе импорт ключа
                     switch url.scheme?.lowercased() {
                     case "firmyvpn":
                         if url.host == "toggle" { state.toggle() }
@@ -30,12 +28,32 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = 0
 
+    init() {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+        appearance.backgroundColor = UIColor(white: 0.05, alpha: 0.55)
+        appearance.shadowColor = UIColor.white.withAlphaComponent(0.08)
+
+        let normal = appearance.stackedLayoutAppearance.normal
+        normal.iconColor = UIColor.white.withAlphaComponent(0.42)
+        normal.titleTextAttributes = [.foregroundColor: UIColor.white.withAlphaComponent(0.42), .font: UIFont.systemFont(ofSize: 10, weight: .semibold)]
+
+        let selected = appearance.stackedLayoutAppearance.selected
+        selected.iconColor = UIColor.white
+        selected.titleTextAttributes = [.foregroundColor: UIColor.white, .font: UIFont.systemFont(ofSize: 10, weight: .bold)]
+
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+    }
+
     var body: some View {
         ZStack {
             AuroraBackground()
             TabView(selection: $tab) {
-                HomeView(onOpenServers: { tab = 1 }, onOpenSpeed: { tab = 3 })
-                    .tabItem { Label("Подключение", systemImage: "shield.lefthalf.filled") }
+                HomeView(onOpenServers: { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { tab = 1 } },
+                         onOpenSpeed: { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { tab = 3 } })
+                    .tabItem { Label("Главная", systemImage: "shield.lefthalf.filled") }
                     .tag(0)
                 ServersView()
                     .tabItem { Label("Серверы", systemImage: "server.rack") }
@@ -44,24 +62,21 @@ struct RootView: View {
                     .tabItem { Label("Импорт", systemImage: "square.and.arrow.down") }
                     .tag(2)
                 SpeedTestView()
-                    .tabItem { Label("Тест скорости", systemImage: "gauge.with.dots.needle.67percent") }
+                    .tabItem { Label("Скорость", systemImage: "gauge.with.dots.needle.67percent") }
                     .tag(3)
                 SettingsView()
                     .tabItem { Label("Настройки", systemImage: "slider.horizontal.3") }
                     .tag(4)
             }
-            .tint(Theme.accent)
-            .toolbarBackground(.ultraThinMaterial, for: .tabBar)
-            // Глобальный масштаб интерфейса (ширина/высота, слайдеры в Настройках)
+            .tint(.white)
             .scaleEffect(x: CGFloat(state.settings.uiScaleX),
                          y: CGFloat(state.settings.uiScaleY),
-                         anchor: .topLeading)
-            // «Длина» — дополнительный вертикальный отступ содержимого
+                         anchor: .top)
             .padding(.vertical, max(0, (state.settings.uiScaleZ - 1) * 28))
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.settings.uiScaleX)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.settings.uiScaleY)
-            // Ограничиваем доступность: «Крупный текст» не растягивает всё приложение
-            .dynamicTypeSize(.xxxLarge)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.settings.uiScaleZ)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .onChange(of: scenePhase) { p in
             guard p == .active else { return }
