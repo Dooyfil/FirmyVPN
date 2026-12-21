@@ -177,7 +177,7 @@ export default function Sidebar({ view, setView, status, serverCount, killActive
 
         {!collapsed && (
           <div className="text-[10px] text-mist-700 text-center pb-1 mono">
-            sing-box core · v1.1.0
+            sing-box core · v1.3.0
           </div>
         )}
       </div>

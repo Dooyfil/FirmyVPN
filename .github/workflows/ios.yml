@@ -127,38 +127,30 @@ jobs:
           path: ios/FirmyVPN-unsigned.ipa
           retention-days: 30
 
-      - name: Опубликовать в релизах — Айфон-версия
+      - name: Publish iOS release
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: ios
         run: |
-          # переименование собранного файла под название айфон-версии
-          if [ -f FirmyVPN-unsigned.ipa ]; then mv -f FirmyVPN-unsigned.ipa FirmyVPN-iPhone-version.ipa; fi
-          ls -la FirmyVPN-iPhone-version.ipa 2>/dev/null || ls -la FirmyVPN-unsigned.ipa
+          VERSION=$(grep -m1 'MARKETING_VERSION:' project.yml | sed 's/.*"\(.*\)".*/\1/' | tr -d '[:space:]')
+          [ -n "$VERSION" ] || VERSION="1.0.0"
+          BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION:' project.yml | sed 's/.*"\(.*\)".*/\1/' | tr -d '[:space:]')
+          [ -n "$BUILD" ] || BUILD="1"
+          NAME="FirmyVPN-iPhone-v${VERSION}-b${BUILD}.ipa"
+          if [ -f FirmyVPN-unsigned.ipa ]; then mv -f FirmyVPN-unsigned.ipa "$NAME"; fi
+          ls -la "$NAME"
+          # remove old versioned assets to keep release clean
           if gh release view ios-unsigned >/dev/null 2>&1; then
-            gh release edit ios-unsigned --title "FirmyVPN — Айфон-версия (unsigned IPA)" \
-              --notes "Айфон-версия VPN (FirmyVPN) — это версия для iPhone. Подпишите IPA своим Apple-сертификатом (ESign, Feather, Scarlet, zsign) и установите на iPhone." 2>/dev/null || true
-            gh release delete-asset ios-unsigned FirmyVPN-unsigned.ipa --yes 2>/dev/null || true
-            gh release upload ios-unsigned FirmyVPN-iPhone-version.ipa --clobber
+            for old in $(gh release view ios-unsigned --json assets --jq '.assets[].name' 2>/dev/null | grep '^FirmyVPN-iPhone' || true); do
+              gh release delete-asset ios-unsigned "$old" --yes 2>/dev/null || true
+            done
+            gh release edit ios-unsigned --title "FirmyVPN iPhone v${VERSION} (build ${BUILD})" \`
+              --notes "Unsigned IPA for iPhone. Sign with ESign/Feather/Scarlet/zsign, then install." 2>/dev/null || true
+            gh release upload ios-unsigned "$NAME" --clobber
           else
-            gh release create ios-unsigned FirmyVPN-iPhone-version.ipa \
-              --title "FirmyVPN — Айфон-версия (unsigned IPA)" \
-              --notes "Айфон-версия VPN (FirmyVPN) — это версия для iPhone. Подпишите IPA своим Apple-сертификатом (ESign, Feather, Scarlet, zsign) и установите на iPhone."
+            gh release create ios-unsigned "$NAME" \`
+              --title "FirmyVPN iPhone v${VERSION} (build ${BUILD})" \
+              --notes "Unsigned IPA for iPhone. Sign with ESign/Feather/Scarlet/zsign, then install."
           fi
-          echo "iOS release ready"
+          echo "iOS release ready: $NAME"
 
-      - name: Релиз ПК-версии (установщик)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd "$GITHUB_WORKSPACE"
-          SHA=$(shasum -a 256 installer/FirmyVPN-Setup.exe 2>/dev/null | awk '{print $1}')
-          [ -n "$SHA" ] || SHA="н/д"
-          if gh release view pc-version >/dev/null 2>&1; then
-            gh release edit pc-version --title "FirmyVPN — ПК-версия (установщик)" --notes "ПК-версия VPN — установщик FirmyVPN-Setup.exe (SHA256: $SHA)." 2>/dev/null || true
-            gh release upload pc-version installer/FirmyVPN-Setup.exe --clobber
-          else
-            gh release create pc-version installer/FirmyVPN-Setup.exe \
-              --title "FirmyVPN — ПК-версия (установщик)" \
-              --notes "ПК-версия VPN — установщик FirmyVPN-Setup.exe (собран Inno Setup 6). SHA256: $SHA."
-          fi

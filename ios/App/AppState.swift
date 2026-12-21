@@ -181,34 +181,92 @@ final class AppState: ObservableObject {
 
     /// Загрузка подписки по URL: base64 или обычный текст ключей.
     func fetchSubscription(_ url: String, name: String) async -> String? {
-        guard let u = URL(string: url.trimmingCharacters(in: .whitespaces)), u.scheme?.hasPrefix("http") == true else {
-            return "Неверный адрес подписки"
+        let raw = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let u = URL(string: raw), let scheme = u.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            return "Некорректная ссылка подписки (нужен http/https)"
         }
-        var req = URLRequest(url: u)
-        req.timeoutInterval = 30
-        req.setValue("FirmyVPN/1.0", forHTTPHeaderField: "User-Agent")
-        do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                return "Сервер ответил HTTP \(http.statusCode)"
+
+        let uas = [
+            "v2rayNG/1.8.19",
+            "ClashforWindows/0.20.39",
+            "sing-box/1.10.0",
+            "Shadowrocket/2.2.0",
+            "FirmyVPN/1.0"
+        ]
+        // Попробуем базовый URL и несколько распространённых hint-параметров.
+        var candidates: [String] = [raw]
+        if !raw.contains("flag=") && !raw.contains("target=") {
+            let sep = raw.contains("?") ? "&" : "?"
+            for hint in ["flag=v2rayn", "flag=singbox", "flag=clash-meta", "target=clash"] {
+                candidates.append(raw + sep + hint)
             }
-            var text = String(data: data, encoding: .utf8) ?? ""
-            // подписка может прийти в base64
-            if !text.contains("://"), !text.contains("proxies"), let decoded = decodeBase64(text) {
-                text = decoded
+        }
+
+        var bestText: String?
+        var bestCount = 0
+        var lastErr: String?
+        var sawHTTP200 = false
+
+        for candidate in candidates {
+            guard let cu = URL(string: candidate) else { continue }
+            for ua in uas {
+                var req = URLRequest(url: cu)
+                req.timeoutInterval = 20
+                req.setValue(ua, forHTTPHeaderField: "User-Agent")
+                req.setValue("*/*", forHTTPHeaderField: "Accept")
+                do {
+                    let (data, resp) = try await URLSession.shared.data(for: req)
+                    if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                        lastErr = "Сервер вернул HTTP \(http.statusCode)"
+                        continue
+                    }
+                    sawHTTP200 = true
+                    var text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+                    if !text.contains("://"), !text.contains("proxies:"), !text.contains("\"outbounds\""),
+                       let decoded = decodeBase64(text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                        text = decoded
+                    }
+                    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if trimmed.isEmpty { continue }
+
+                    let count = parseCount(trimmed)
+                    if count > bestCount {
+                        bestCount = count
+                        bestText = trimmed
+                    }
+                    if bestCount >= 5 { break } // достаточно хороший ответ
+                } catch {
+                    lastErr = "Ошибка соединения: \(error.localizedDescription)"
+                }
             }
-            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return "Пустая подписка"
-            }
-            if importText(text, source: "subscription", subURL: url, subName: name) != nil {
+            if bestCount >= 5 { break }
+        }
+
+        if let text = bestText, bestCount > 0 {
+            if importText(text, source: "subscription", subURL: raw, subName: name) != nil {
                 return nil
             }
             return importBanner ?? "Не удалось разобрать подписку"
-        } catch {
-            return "Ошибка загрузки: \(error.localizedDescription)"
         }
+
+        // Если ответ был, но рабочих серверов 0 — покажем честную причину.
+        if sawHTTP200 {
+            return "В подписке нет рабочих серверов (ссылка может быть просрочена или сервис вернул заглушку)."
+        }
+        return lastErr ?? "Не удалось загрузить подписку"
     }
 
+    /// Количество реально парсящихся серверов в тексте (через Go-парсер).
+    private func parseCount(_ text: String) -> Int {
+        var err: NSError?
+        let json = FirmycoreParseInputJSON(text, "subscription", "", "", &err)
+        guard !json.isEmpty, let data = json.data(using: .utf8) else { return 0 }
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return 0 }
+        let servers = obj["servers"] as? [Any]
+        return servers?.count ?? 0
+    }
+
+    /// Загрузить подписку по URL: base64 или обычный текст.
     private func decodeBase64(_ s: String) -> String? {
         var t = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         while t.count % 4 != 0 { t += "=" }

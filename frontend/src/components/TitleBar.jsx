@@ -95,7 +95,7 @@ export default function TitleBar({ status, settings }) {
         <Logo />
         <span className="font-semibold text-[14.5px] tracking-tight grad-text">FirmyVPN</span>
         <span className="text-[10.5px] text-mist-700 font-mono mt-0.5 px-1.5 py-px rounded bg-white/[0.05] border border-white/[0.07]">
-          v1.1
+          v1.3
         </span>
       </div>
 

@@ -69,13 +69,7 @@ struct RootView: View {
                     .tag(4)
             }
             .tint(.white)
-            .scaleEffect(x: CGFloat(state.settings.uiScaleX),
-                         y: CGFloat(state.settings.uiScaleY),
-                         anchor: .top)
-            .padding(.vertical, max(0, (state.settings.uiScaleZ - 1) * 28))
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.settings.uiScaleX)
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.settings.uiScaleY)
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.settings.uiScaleZ)
+            .modifier(FitToScreen(scaleX: state.settings.uiScaleX, scaleY: state.settings.uiScaleY, extra: state.settings.uiScaleZ))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .onChange(of: scenePhase) { p in
@@ -88,6 +82,30 @@ struct RootView: View {
                     await state.connect()
                 }
             }
+        }
+    }
+}
+
+/// Аккуратное масштабирование под экран: не даёт контенту вылезать за края.
+private struct FitToScreen: ViewModifier {
+    let scaleX: Double
+    let scaleY: Double
+    let extra: Double
+
+    func body(content: Content) -> some View {
+        GeometryReader { geo in
+            let sx = CGFloat(min(max(scaleX, 0.75), 1.25))
+            let sy = CGFloat(min(max(scaleY, 0.75), 1.25))
+            let pad = CGFloat(max(0, (extra - 1) * 24))
+            content
+                .frame(width: geo.size.width / sx, height: geo.size.height / sy)
+                .scaleEffect(x: sx, y: sy, anchor: .top)
+                .padding(.top, pad)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                .clipped()
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: scaleX)
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: scaleY)
+                .animation(.spring(response: 0.35, dampingFraction: 0.85), value: extra)
         }
     }
 }
