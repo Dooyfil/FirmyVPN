@@ -132,25 +132,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: ios
         run: |
-          VERSION=$(grep -m1 'MARKETING_VERSION:' project.yml | sed 's/.*"\(.*\)".*/\1/' | tr -d '[:space:]')
-          [ -n "$VERSION" ] || VERSION="1.0.0"
-          BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION:' project.yml | sed 's/.*"\(.*\)".*/\1/' | tr -d '[:space:]')
-          [ -n "$BUILD" ] || BUILD="1"
+          set -e
+          VERSION=$(python3 -c "import re; t=open('project.yml').read(); m=re.search(r'MARKETING_VERSION:\s*\"([^\"]+)\"',t); print(m.group(1) if m else '1.0.0')")
+          BUILD=$(python3 -c "import re; t=open('project.yml').read(); m=re.search(r'CURRENT_PROJECT_VERSION:\s*\"([^\"]+)\"',t); print(m.group(1) if m else '1')")
           NAME="FirmyVPN-iPhone-v${VERSION}-b${BUILD}.ipa"
-          if [ -f FirmyVPN-unsigned.ipa ]; then mv -f FirmyVPN-unsigned.ipa "$NAME"; fi
+          mv -f FirmyVPN-unsigned.ipa "$NAME"
           ls -la "$NAME"
-          # remove old versioned assets to keep release clean
+          TITLE="FirmyVPN iPhone v${VERSION} (build ${BUILD})"
+          NOTES="Unsigned IPA for iPhone. Sign with ESign/Feather/Scarlet/zsign, then install."
           if gh release view ios-unsigned >/dev/null 2>&1; then
             for old in $(gh release view ios-unsigned --json assets --jq '.assets[].name' 2>/dev/null | grep '^FirmyVPN-iPhone' || true); do
-              gh release delete-asset ios-unsigned "$old" --yes 2>/dev/null || true
+              gh release delete-asset ios-unsigned "$old" --yes || true
             done
-            gh release edit ios-unsigned --title "FirmyVPN iPhone v${VERSION} (build ${BUILD})" \\
-              --notes "Unsigned IPA for iPhone. Sign with ESign/Feather/Scarlet/zsign, then install." 2>/dev/null || true
+            gh release edit ios-unsigned --title "$TITLE" --notes "$NOTES" || true
             gh release upload ios-unsigned "$NAME" --clobber
           else
-            gh release create ios-unsigned "$NAME" \\
-              --title "FirmyVPN iPhone v${VERSION} (build ${BUILD})" \
-              --notes "Unsigned IPA for iPhone. Sign with ESign/Feather/Scarlet/zsign, then install."
+            gh release create ios-unsigned "$NAME" --title "$TITLE" --notes "$NOTES"
           fi
           echo "iOS release ready: $NAME"
 
