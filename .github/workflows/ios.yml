@@ -144,11 +144,11 @@ jobs:
             for old in $(gh release view ios-unsigned --json assets --jq '.assets[].name' 2>/dev/null | grep '^FirmyVPN-iPhone' || true); do
               gh release delete-asset ios-unsigned "$old" --yes 2>/dev/null || true
             done
-            gh release edit ios-unsigned --title "FirmyVPN iPhone v${VERSION} (build ${BUILD})" \`
+            gh release edit ios-unsigned --title "FirmyVPN iPhone v${VERSION} (build ${BUILD})" \\
               --notes "Unsigned IPA for iPhone. Sign with ESign/Feather/Scarlet/zsign, then install." 2>/dev/null || true
             gh release upload ios-unsigned "$NAME" --clobber
           else
-            gh release create ios-unsigned "$NAME" \`
+            gh release create ios-unsigned "$NAME" \\
               --title "FirmyVPN iPhone v${VERSION} (build ${BUILD})" \
               --notes "Unsigned IPA for iPhone. Sign with ESign/Feather/Scarlet/zsign, then install."
           fi
